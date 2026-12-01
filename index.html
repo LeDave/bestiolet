@@ -44,6 +44,24 @@ button{font:inherit;color:inherit}
 .field.me{background:radial-gradient(ellipse 120% 95% at 50% 100%,#f3d49a 0,#d7a965 55%,#a87a40 100%)}
 .field.me::before{content:"";position:absolute;left:0;right:0;top:0;height:16px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 16' preserveAspectRatio='none'%3E%3Cpath d='M0 0H120V6L112 10L104 5L95 12L86 6L76 11L66 4L57 12L47 6L38 10L28 4L19 11L9 5L0 9Z' fill='%230e2129'/%3E%3C/svg%3E") repeat-x;background-size:120px 16px;pointer-events:none}
 .field .row{display:flex;gap:2.5cqw;justify-content:center;align-items:center;position:relative}
+.row.act{gap:10px;width:100%;max-width:680px}
+.pan{flex:1 1 0;max-width:330px;min-width:0;min-height:calc(var(--aw)*1.25);max-height:calc(100cqh - var(--bw)*1.25 - 5cqh);display:flex;flex-direction:column;gap:5px;background:#0d0820e0;border:1px solid #ffffff26;border-radius:14px;padding:8px 9px;color:var(--ink);font-size:13px;line-height:1.2;overflow:hidden;cursor:pointer;box-shadow:0 6px 14px #0007}
+.pn{display:flex;align-items:center;gap:6px}.pn b{font:400 17px/1.1 'Lilita One',sans-serif;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pn .ico{width:18px;height:18px}
+.php{display:flex;align-items:center;gap:6px;font-weight:800;white-space:nowrap}.php .hpb{flex:1;height:8px;background:#ffffff26}
+.pat{display:flex;flex-direction:column;gap:4px}
+.pat>*{display:flex;align-items:center;gap:6px;width:100%;box-sizing:border-box;background:#ffffff14;border-radius:9px;padding:4px 7px;font:800 13px/1.15 Nunito,sans-serif;color:var(--ink);border:0;text-align:left;min-height:34px}
+button.at{background:#e8542c;box-shadow:0 2px 0 #7a1e0a;cursor:pointer;touch-action:manipulation}
+.pat .no{opacity:.55}
+.pat .an{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pat em{display:block;font-style:normal;font-weight:700;font-size:11.5px;opacity:.85;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pat .ens{flex:none;font-size:13px}
+.pat b{font:400 19px/1 'Lilita One',sans-serif;white-space:nowrap}.pat b small{font:800 12px Nunito,sans-serif;color:var(--gold);margin-left:2px}
+.pft{display:flex;justify-content:space-between;gap:4px;font-size:12px;font-weight:700;color:var(--mut);align-items:center;margin-top:auto;white-space:nowrap}.pft span{display:flex;align-items:center;gap:3px}
+@container (max-height:278px){.pat em{display:none}}
+@container (max-height:245px){.pft{display:none}.pat>*{min-height:30px}}
+@container (max-height:205px){.php{display:none}}
+.tile,.pan{-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}
+#peek{position:fixed;inset:0;z-index:50;display:none;place-items:center;background:#050210b0;pointer-events:none}#peek.show{display:grid}
+.pick{display:flex;gap:14px;justify-content:center;flex-wrap:wrap;--bw:min(26vw,120px);padding:8px 0}
 .slot{width:var(--bw);height:calc(var(--bw)*1.25);border-radius:calc(var(--bw)*.09);border:2px dashed #ffffff30;flex:none}
 .slot.big{width:var(--aw);height:calc(var(--aw)*1.25);border-radius:calc(var(--aw)*.09)}
 .me .slot{border-color:#5a3a1440}
@@ -176,6 +194,7 @@ button{font:inherit;color:inherit}
 <div id="screen"></div>
 <div id="ko"></div>
 <div id="toast" role="status"></div>
+<div id="peek" aria-hidden="true"></div>
 <script>
 {
 /* ================= données ================= */
@@ -453,10 +472,21 @@ async function aiTurn(g){
 /* ================= rendu ================= */
 const DROP='<svg viewBox="0 0 40 46" aria-hidden="true"><path class="dr" d="M20 2C27 13 37 21 37 30A17 16 0 0 1 3 30C3 21 13 13 20 2Z" fill="#c8283a" stroke="#2a0610" stroke-width="2.5"/><path d="M11 28C11 23 14 18 17 15" stroke="#ff8a96" stroke-width="2.5" fill="none" stroke-linecap="round"/></svg>';
 function tile(c,o={}){
- const d=D(c),tap=o.k?` data-tap="${o.k}" data-u="${c.u}"`:'',cls='tile'+(o.big?' big':'')+(o.hand?' hand':'')+(o.cls||'');
+ const d=D(c),tap=o.attrs?' '+o.attrs:o.k?` data-tap="${o.k}" data-u="${c.u}"`:'',cls='tile'+(o.big?' big':'')+(o.hand?' hand':'')+(o.cls||'');
  if(c.t==='i')return `<button class="${cls} item"${tap} aria-label="${d.name}, objet"><span class="ta">${art(c.id)}</span><span class="b-tag">Objet</span><span class="rib">${d.name}</span></button>`;
  const e=EL[d.el],hpL=Math.max(0,d.hp-(c.dmg||0));
  return `<button class="${cls}" style="--c:${e.c};--l:${e.l}"${tap} aria-label="${d.name}, ${hpL} PV${o.inst?', '+c.en+' énergie':''}"><span class="ta">${art(c.id)}</span><span class="b-el">${ico(d.el)}</span>${o.inst?`<span class="b-en${c.en?'':' z'}"><b>${c.en}</b></span>`:''}<span class="b-hp${o.inst&&c.dmg?' hurt':''}">${DROP}<b>${hpL}</b></span>${o.big||o.hand?`<span class="rib">${d.name}</span>`:''}</button>`;
+}
+function panel(c,k,mine){
+ if(!c)return '';
+ const d=D(c),e=EL[d.el],hpL=Math.max(0,d.hp-c.dmg),r=hpL/d.hp,foe=G.P[mine?oth(ME):ME].active,wk=foe&&WEAK[D(foe).el]===d.el;
+ const my=mine&&G.phase==='play'&&G.turn===ME&&!AIRUN;
+ return `<div class="pan" data-tap="${k}" data-u="${c.u}">
+  <div class="pn">${ico(d.el)}<b>${d.name}</b></div>
+  <div class="php"><span class="hpb"><i style="width:${r*100}%;background:${hcol(r)}"></i></span><span>${hpL} / ${d.hp} PV</span></div>
+  <div class="pat">${d.atk.map((a,i)=>{const ok=c.en>=a.c,inner=`<span class="ens">${pips(a.c)}</span><span class="an">${a.n}${a.fx?`<em>${FX[a.fx](a.v)}</em>`:''}</span><b>${a.d}${wk?'<small>×2</small>':''}</b>`;
+   return my&&ok?`<button class="at" data-do="atk" data-i="${i}" aria-label="Attaquer avec ${a.n}">${inner}</button>`:`<div class="${ok?'':'no'}">${inner}</div>`}).join('')}</div>
+  <div class="pft"><span>Faiblesse ${ico(WEAK[d.el])}</span><span>Retraite ${d.retreat}</span></div></div>`;
 }
 function full(c,inst){
  const d=D(c);
@@ -478,8 +508,8 @@ function render(){
  $('#score').innerHTML=`<span><em>${esc(op.name)}</em>${opOn}${dots(op.ko)}</span><span><em>${esc(m.name)}</em>${dots(m.ko)}</span>`;
  const slots=(arr,k,mine)=>arr.map(b=>tile(b,{k,inst:1,cls:mine&&G.phase==='promote'&&G.promote.includes(ME)?' sel':''})).join('')+'<i class="slot"></i>'.repeat(3-arr.length);
  const act=(c,k)=>c?tile(c,{k,inst:1,big:1}):'<i class="slot big"></i>';
- $('#opp').innerHTML=`<div class="row">${slots(op.bench,'obench')}</div><div class="row">${act(op.active,'oact')}</div>`;
- $('#me').innerHTML=`<div class="row">${act(m.active,'mact')}</div><div class="row">${slots(m.bench,'mbench',1)}</div>`;
+ $('#opp').innerHTML=`<div class="row">${slots(op.bench,'obench')}</div><div class="row act">${act(op.active,'oact')}${panel(op.active,'oact',0)}</div>`;
+ $('#me').innerHTML=`<div class="row act">${act(m.active,'mact')}${panel(m.active,'mact',1)}</div><div class="row">${slots(m.bench,'mbench',1)}</div>`;
  const handOn=(G.phase==='setup'&&!m.ready)||my;
  $('#hand').innerHTML=m.hand.map(c=>tile(c,{k:'hand',hand:1,cls:handOn?'':' off'})).join('')||'<span class="empty">Ta main est vide.</span>';
  let acts='',h='';
@@ -491,10 +521,10 @@ function render(){
  else if(!my)h=`Tour de ${op.name}…`;
  else{
   const ac=m.active,da=D(ac),wk=WEAK[D(op.active).el]===da.el;
-  h=G.eUsed?'Attaque, ou touche une carte.':'À toi : 1 énergie, tes cartes, puis attaque.';
-  acts=`<button class="btn" data-do="energy" data-u="${ac.u}" ${G.eUsed?'disabled':''} aria-label="Donner 1 énergie">${pips(1)} +1</button>`
-   +da.atk.map((k,i)=>`<button class="btn atk" data-do="atk" data-i="${i}" ${ac.en<k.c?'disabled':''}><span>${k.n}</span><small>${pips(k.c)} ${k.d}${wk?' ×2':''}</small></button>`).join('')
-   +`<button class="btn go" data-do="end">Fin</button>`;
+  h=G.eUsed?'Attaque en touchant une attaque orange.':'À toi : 1 énergie, tes cartes, puis attaque.';
+  acts=`<button class="btn" data-do="energy" data-u="${ac.u}" ${G.eUsed?'disabled':''}>${pips(1)} +1 énergie</button>`
+   +`<button class="btn" data-go="retreat" ${G.rUsed||!m.bench.length?'disabled':''}>Retraite</button>`
+   +`<button class="btn go" data-do="end">Fin du tour</button>`;
  }
  $('#hint').textContent=h;
  $('#actions').innerHTML=acts;
@@ -532,6 +562,17 @@ function openCard(k,u){
  }else if(k[0]==='o')b+=`<p class="note">Carte de l’adversaire (${esc(G.P[oth(ME)].name)})</p>`;
  sheet(`${full(c,k!=='hand')}<div class="sbtn">${b}<button class="btn wide ghost" data-go="close">Fermer</button></div>`);
 }
+function retreatPick(){
+ const m=G.P[ME],ac=m.active,da=D(ac),cost=da.retreat,ok=!G.rUsed&&ac.en>=cost;
+ const msg=G.rUsed?'Une seule retraite par tour.':ok?`${da.name} retourne sur le banc${cost?` (coût : ${cost} énergie)`:' (gratuit)'}. Qui envoies-tu au combat ?`:`${da.name} a besoin de ${cost} énergie pour battre en retraite (il en a ${ac.en}).`;
+ sheet(`<h2>Retraite</h2><p class="txt" style="text-align:center">${msg}</p>${ok?`<div class="pick">${m.bench.map(b=>tile(b,{inst:1,attrs:`data-do="retreat" data-u="${b.u}"`})).join('')}</div>`:''}<div class="sbtn"><button class="btn wide ghost" data-go="close">${ok?'Annuler':'Fermer'}</button></div>`,1);
+}
+let lpT=null,lpShown=false;
+document.addEventListener('pointerdown',e=>{const t=e.target.closest('[data-tap]');lpShown=false;clearTimeout(lpT);if(!t||!G)return;
+ lpT=setTimeout(()=>{const c=findCard(t.dataset.tap,+t.dataset.u);if(!c)return;lpShown=true;const pk=$('#peek');pk.innerHTML=full(c,t.dataset.tap!=='hand');pk.classList.add('show')},380)});
+const lpEnd=()=>{clearTimeout(lpT);$('#peek').classList.remove('show')};
+document.addEventListener('pointerup',lpEnd);document.addEventListener('pointercancel',lpEnd);
+document.addEventListener('contextmenu',e=>{if(e.target.closest('[data-tap]'))e.preventDefault()});
 function sheet(html,col){$('#sheet').innerHTML=`<div class="bg" data-go="close"></div><div class="sh${col?' col':''}" role="dialog" aria-modal="true">${html}</div>`}
 function closeSheet(){SHEET=null;$('#sheet').innerHTML=''}
 function screen(html,dim){$('#screen').innerHTML=html?`<div class="scr${dim?' dim':''}"><div class="box">${html}</div></div>`:''}
@@ -555,7 +596,8 @@ const RULES=`<h2>Règles</h2><div class="txt"><ul>
  <li>Chaque joueur reçoit un deck aléatoire de 20 cartes (12 créatures, 8 objets) et 6 cartes en main.</li>
  <li>Pose une créature au combat et jusqu’à 3 sur ton banc, puis touche « Prêt ».</li>
  <li>À ton tour : tu pioches 1 carte, tu donnes <b>1 énergie</b> à une créature, tu joues tes objets, tu peux faire une retraite (payée en énergie), puis tu attaques. L’attaque termine le tour.</li>
- <li>Touche n’importe quelle carte pour voir sa fiche complète et ses actions.</li>
+ <li>Touche une carte pour voir sa fiche et ses actions. <b>Maintiens le doigt</b> dessus pour l’agrandir, lâche pour la refermer.</li>
+ <li>Pour attaquer, touche une attaque orange dans le panneau de ta créature. Le bouton « Retraite » envoie une créature du banc au combat.</li>
  <li>Un élément faible subit <b>×2 dégâts</b> : Plante craint Feu, Feu craint Eau, Eau craint Foudre, Foudre craint Pierre, Pierre craint Plante, Ombre craint Ombre.</li>
  <li>Le premier à mettre <b>3 créatures K.O.</b> gagne, ou si l’adversaire n’a plus personne pour combattre.</li></ul></div>`;
 function menu(){
@@ -662,12 +704,14 @@ document.addEventListener('submit',async e=>{
  NAME=n;lsSet('name',n);lsSet('room',await roomOf(pw));connect();
 });
 document.addEventListener('click',e=>{
+ if(lpShown){lpShown=false;return}
  const t=e.target.closest('[data-go],[data-do],[data-tap]');if(!t)return;
  if(t.dataset.tap){if(G)openCard(t.dataset.tap,+t.dataset.u);return}
  if(t.dataset.do){const a={t:t.dataset.do};if(t.dataset.u)a.u=+t.dataset.u;if(t.dataset.i)a.i=+t.dataset.i;closeSheet();dispatch(a);return}
  const go=t.dataset.go;
  if(go==='close')closeSheet();
  else if(go==='menu')menu();
+ else if(go==='retreat'){if(G)retreatPick()}
  else if(go==='ai')startAI();
  else if(go==='online')online();
  else if(go==='home')home();
