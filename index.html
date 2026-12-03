@@ -77,6 +77,11 @@ button.at{background:#e8542c;box-shadow:0 2px 0 #7a1e0a;cursor:pointer;touch-act
 .btn.ghost{background:transparent;box-shadow:inset 0 0 0 2px #ffffff30}
 .btn.wide{width:100%}
 .btn small{font-weight:700;opacity:.85}
+.btn.undo{width:46px;padding:0;flex:none}.btn.undo svg{width:22px;height:22px}
+.btn.pulse{position:relative;animation:pulse 1.3s ease-in-out infinite}
+.btn.pulse::after{content:"";position:absolute;top:-4px;right:-4px;width:12px;height:12px;border-radius:50%;background:var(--gold);box-shadow:0 0 8px var(--gold);animation:blink 1.3s ease-in-out infinite}
+@keyframes pulse{0%,100%{box-shadow:0 3px 0 #0e0922,0 0 0 0 #ffd84a00}50%{box-shadow:0 3px 0 #0e0922,0 0 0 4px #ffd84a90;background:#4b3a98}}
+@keyframes blink{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.25;transform:scale(.7)}}
 .actions .btn{padding:6px 10px;min-width:0}
 .actions .btn.atk{flex:1 1 0;max-width:180px;flex-direction:column;gap:0;line-height:1.15;font-size:14px}
 .actions .btn.atk span{max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -206,7 +211,7 @@ button.at .selfd.pos{background:#0e3a20;color:#fff}
 @keyframes topin{0%{transform:translateX(-130vw) scale(.5)}28%{transform:translateX(0) scale(1.15)}36%{transform:scale(1)}82%{transform:scale(1);opacity:1}100%{transform:translateX(130vw) scale(.5);opacity:0}}
 @keyframes spin{to{transform:rotate(360deg)}}
 @keyframes speed{to{background-position:90px 0}}
-@media(prefers-reduced-motion:reduce){.tile.flip,#turn *,#turn *::before,.hit,.dmgf,#ko.show,.sh,.bg{animation:none}.tile{transition:none}}
+@media(prefers-reduced-motion:reduce){.btn.pulse,.btn.pulse::after,.tile.flip,#turn *,#turn *::before,.hit,.dmgf,#ko.show,.sh,.bg{animation:none}.tile{transition:none}}
 </style>
 </head>
 <body>
@@ -384,7 +389,7 @@ function newState(mode,names,first){
  return g;
 }
 function startTurn(g,s){
- g.tn=(g.tn||0)+1;g.turn=s;g.phase='play';g.eUsed=false;g.rUsed=false;const p=g.P[s];
+ g.tn=(g.tn||0)+1;g.U={p0:[],p1:[]};g.turn=s;g.phase='play';g.eUsed=false;g.rUsed=false;const p=g.P[s];
  if(p.deck.length)draw(p,1);else lg(g,`${p.name} n’a plus de carte à piocher.`,s);
 }
 function resolveKO(g,att){
@@ -403,15 +408,22 @@ function resolveKO(g,att){
 function act(g,s,a){
  const p=g.P[s],o=g.P[oth(s)],find=(arr,u)=>arr.find(c=>c.u===u);
  if(g.phase==='over')return 'La partie est terminée.';
+ // annuler : chaque joueur peut revenir sur ses propres actions du tour (ou du déploiement)
+ const U=(g.U=g.U||{p0:[],p1:[]}),snap=()=>{U[s]=U[s]||[];U[s].push(JSON.stringify({p,e:g.eUsed,r:g.rUsed,log:g.log}));if(U[s].length>10)U[s].shift()};
+ if(a.t==='undo'){
+  const st=U[s];if(!st||!st.length)return 'Rien à annuler.';
+  if(g.phase==='setup'){if(p.ready)return 'Tu es déjà prêt.'}else if(g.phase!=='play'||g.turn!==s)return 'Ce n’est pas ton tour.';
+  const o2=JSON.parse(st.pop());g.P[s]=o2.p;if(g.phase==='play'){g.eUsed=o2.e;g.rUsed=o2.r;g.log=o2.log}g.fx=null;return true;
+ }
  if(a.t==='place'){
   const c=find(p.hand,a.u);if(!c)return 'Carte introuvable.';if(c.t!=='c')return 'Ce n’est pas une créature.';
   if(g.phase==='setup'){if(p.ready)return 'Tu es déjà prêt.'}else if(g.phase!=='play'||g.turn!==s)return 'Ce n’est pas ton tour.';
   if(p.active&&p.bench.length>=3)return 'Ton banc est plein (3 maximum).';
-  place(p,c);if(g.phase==='play')lg(g,`${p.name} pose ${D(c).name} sur son banc.`,s);return true;
+  snap();place(p,c);if(g.phase==='play')lg(g,`${p.name} pose ${D(c).name} sur son banc.`,s);return true;
  }
  if(a.t==='ready'){
   if(g.phase!=='setup')return 'Le combat a déjà commencé.';if(!p.active)return 'Pose d’abord ta créature active.';
-  p.ready=true;lg(g,`${p.name} est prêt.`,s);
+  p.ready=true;U[s]=[];lg(g,`${p.name} est prêt.`,s);
   if(o.ready){lg(g,`Que le combat commence ! ${g.P[g.first].name} joue en premier.`);startTurn(g,g.first)}return true;
  }
  if(a.t==='promote'){
@@ -425,20 +437,25 @@ function act(g,s,a){
  if(a.t==='energy'){
   if(g.eUsed)return 'Une seule énergie par tour.';
   const t=a.u&&a.u!==ac.u?find(p.bench,a.u):ac;if(!t)return 'Créature introuvable.';
-  t.en++;g.eUsed=true;fxs(g,{[t.u]:'+1'});lg(g,`${p.name} donne 1 énergie à ${D(t).name}.`,s);return true;
+  snap();t.en++;g.eUsed=true;fxs(g,{[t.u]:'+1'});lg(g,`${p.name} donne 1 énergie à ${D(t).name}.`,s);return true;
  }
  if(a.t==='item'){
   const c=find(p.hand,a.u);if(!c||c.t!=='i')return 'Objet introuvable.';
-  if(c.id==='potion'){if(!ac.dmg)return 'Ta créature active n’a aucun dégât.';const h=Math.min(30,ac.dmg);ac.dmg-=h;fxs(g,{[ac.u]:'+'+h});lg(g,`${p.name} utilise Potion : ${da.name} récupère ${h} PV.`,s)}
+  if(c.id==='potion'&&!ac.dmg)return 'Ta créature active n’a aucun dégât.';
+  if(c.id==='grimoire'&&!p.deck.length)return 'Ta pioche est vide.';
+  if(c.id==='filet'&&!o.bench.length)return 'L’adversaire n’a personne sur son banc.';
+  // Grimoire et Filet dévoilent du hasard : on ne peut plus revenir en arrière après
+  if(c.id==='grimoire'||c.id==='filet')U[s]=[];else snap();
+  if(c.id==='potion'){const h=Math.min(30,ac.dmg);ac.dmg-=h;fxs(g,{[ac.u]:'+'+h});lg(g,`${p.name} utilise Potion : ${da.name} récupère ${h} PV.`,s)}
   else if(c.id==='cristal'){ac.en++;fxs(g,{[ac.u]:'+1'});lg(g,`${p.name} utilise Cristal : +1 énergie pour ${da.name}.`,s)}
-  else if(c.id==='grimoire'){if(!p.deck.length)return 'Ta pioche est vide.';draw(p,2);lg(g,`${p.name} utilise Grimoire et pioche 2 cartes.`,s)}
-  else if(c.id==='filet'){if(!o.bench.length)return 'L’adversaire n’a personne sur son banc.';const i=rnd(o.bench.length),b=o.bench[i];o.bench[i]=o.active;o.active=b;lg(g,`${p.name} utilise Filet : ${D(b).name} est forcé au combat !`,s)}
+  else if(c.id==='grimoire'){draw(p,2);lg(g,`${p.name} utilise Grimoire et pioche 2 cartes.`,s)}
+  else if(c.id==='filet'){const i=rnd(o.bench.length),b=o.bench[i];o.bench[i]=o.active;o.active=b;lg(g,`${p.name} utilise Filet : ${D(b).name} est forcé au combat !`,s)}
   p.hand=p.hand.filter(x=>x!==c);return true;
  }
  if(a.t==='retreat'){
   const b=find(p.bench,a.u);if(!b)return 'Choisis une créature de ton banc.';
   if(g.rUsed)return 'Une seule retraite par tour.';if(ac.en<da.retreat)return `Il faut ${da.retreat} énergie sur ${da.name} pour battre en retraite.`;
-  ac.en-=da.retreat;p.bench[p.bench.indexOf(b)]=ac;p.active=b;g.rUsed=true;lg(g,`${da.name} bat en retraite, ${D(b).name} entre en jeu.`,s);return true;
+  snap();ac.en-=da.retreat;p.bench[p.bench.indexOf(b)]=ac;p.active=b;g.rUsed=true;lg(g,`${da.name} bat en retraite, ${D(b).name} entre en jeu.`,s);return true;
  }
  if(a.t==='atk'){
   const k=da.atk[a.i];if(!k)return 'Attaque inconnue.';if(ac.en<k.c)return `Il faut ${k.c} énergie pour ${k.n}.`;
@@ -450,7 +467,7 @@ function act(g,s,a){
   if(k.fx==='splash'&&o.bench.length){o.bench.forEach(b=>{b.dmg+=k.v;fm[b.u]='-'+k.v});m+=` ${k.v} à chaque créature du banc.`}
   if(k.fx==='recoil'){ac.dmg+=k.v;fm[ac.u]='-'+k.v;m+=` Se blesse de ${k.v}.`}
   if(k.fx==='draw'){draw(p,k.v);m+=' Pioche 1 carte.'}
-  fxs(g,fm);lg(g,m,s);resolveKO(g,s);return true;
+  U[s]=[];fxs(g,fm);lg(g,m,s);resolveKO(g,s);return true;
  }
  if(a.t==='end'){lg(g,`${p.name} termine son tour.`,s);startTurn(g,oth(s));return true}
  return 'Action inconnue.';
@@ -536,6 +553,14 @@ function full(c,inst){
   ${d.atk.map(k=>`<div class="ak"><span class="ens">${pips(k.c)}</span><span class="an">${k.n}${k.fx?`<em>${FX[k.fx](k.v)}</em>`:''}</span><b>${k.d}</b></div>`).join('')}
   <div class="ft"><span>Faiblesse ${ico(WEAK[d.el])} ×2</span><span>Retraite ${d.retreat?pips(d.retreat):'gratuite'}</span></div></div>`;
 }
+const undoB=()=>`<button class="btn ghost undo" data-do="undo" ${G.U&&G.U[ME]&&G.U[ME].length?'':'disabled'} aria-label="Annuler ma dernière action" title="Annuler"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 7H4V2M4.5 7.5A9 9 0 1 1 3.3 14" stroke="currentColor" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></button>`;
+function confirmNoEnergy(a){
+ const ac=G.P[ME].active;
+ sheet(`<h2>Et ton énergie ?</h2><p class="txt" style="text-align:center">Tu n’as pas encore donné ton énergie ce tour. Elle sera perdue si tu ${a.t==='end'?'finis ton tour':'attaques'} maintenant.</p><div class="sbtn">
+  <button class="btn wide go" data-do="energy" data-u="${ac.u}">${pips(1)} Donner à ${D(ac).name}</button>
+  <button class="btn wide" data-do="${a.t}"${a.i!=null?` data-i="${a.i}"`:''} data-force="1">${a.t==='end'?'Finir le tour sans':'Attaquer sans'}</button>
+  <button class="btn wide ghost" data-go="close">Annuler</button></div>`,1);
+}
 function render(){
  if(!G)return;
  const m=G.P[ME],op=G.P[oth(ME)],my=G.phase==='play'&&G.turn===ME&&!AIRUN;
@@ -556,14 +581,14 @@ function render(){
  let acts='',h='';
  if(G.phase==='setup'){
   h=!m.active?'Touche une créature de ta main pour la poser au combat.':!m.ready?'Ajoute des créatures au banc si tu veux, puis « Prêt ».':`En attente de ${op.name}…`;
-  if(!m.ready)acts=`<button class="btn go" data-do="ready" ${m.active?'':'disabled'}>Prêt !</button>`;
+  if(!m.ready)acts=undoB()+`<button class="btn go" data-do="ready" ${m.active?'':'disabled'}>Prêt !</button>`;
  }else if(G.phase==='promote')h=G.promote.includes(ME)?'Ta créature est K.O. : touche un remplaçant sur ton banc.':`${op.name} choisit un remplaçant…`;
  else if(G.phase==='over')h=G.winner==='draw'?'Égalité !':G.winner===ME?'Victoire !':'Défaite…';
  else if(!my)h=`Tour de ${op.name}…`;
  else{
   const ac=m.active,da=D(ac),wk=WEAK[D(op.active).el]===da.el;
   h=G.eUsed?'Attaque en touchant une attaque orange.':'À toi : 1 énergie, tes cartes, puis attaque.';
-  acts=`<button class="btn" data-do="energy" data-u="${ac.u}" ${G.eUsed?'disabled':''}>${pips(1)} +1 énergie</button>`
+  acts=undoB()+`<button class="btn${G.eUsed?'':' pulse'}" data-do="energy" data-u="${ac.u}" ${G.eUsed?'disabled':''}>${pips(1)} +1 énergie</button>`
    +`<button class="btn" data-go="retreat" ${G.rUsed||!m.bench.length?'disabled':''}>Retraite</button>`
    +`<button class="btn go" data-do="end">Fin du tour</button>`;
  }
@@ -648,6 +673,7 @@ const RULES=`<h2>Règles</h2><div class="txt"><ul>
  <li>Pose une créature au combat et jusqu’à 3 sur ton banc, puis touche « Prêt ».</li>
  <li>À ton tour : tu pioches 1 carte, tu donnes <b>1 énergie</b> à une créature, tu joues tes objets, tu peux faire une retraite (payée en énergie), puis tu attaques. L’attaque termine le tour.</li>
  <li>Touche une carte pour voir sa fiche et ses actions. <b>Maintiens le doigt</b> dessus pour l’agrandir, lâche pour la refermer.</li>
+ <li>Le bouton ↶ annule ta dernière action du tour (poser une carte, donner une énergie, une retraite, une Potion ou un Cristal). Une attaque, le Grimoire et le Filet ne s’annulent pas.</li>
  <li>Pour attaquer, touche une attaque orange dans le panneau de ta créature. Le bouton « Retraite » envoie une créature du banc au combat.</li>
  <li>Un élément faible subit <b>×2 dégâts</b> : Plante craint Feu, Feu craint Eau, Eau craint Foudre, Foudre craint Pierre, Pierre craint Plante, Ombre craint Ombre.</li>
  <li>Le premier à mettre <b>3 créatures K.O.</b> gagne, ou si l’adversaire n’a plus personne pour combattre.</li></ul></div>`;
@@ -758,7 +784,9 @@ document.addEventListener('click',e=>{
  if(lpShown){lpShown=false;return}
  const t=e.target.closest('[data-go],[data-do],[data-tap]');if(!t)return;
  if(t.dataset.tap){if(G)openCard(t.dataset.tap,+t.dataset.u);return}
- if(t.dataset.do){const a={t:t.dataset.do};if(t.dataset.u)a.u=+t.dataset.u;if(t.dataset.i)a.i=+t.dataset.i;closeSheet();dispatch(a);return}
+ if(t.dataset.do){const a={t:t.dataset.do};if(t.dataset.u)a.u=+t.dataset.u;if(t.dataset.i)a.i=+t.dataset.i;closeSheet();
+  if((a.t==='end'||a.t==='atk')&&!t.dataset.force&&G&&G.phase==='play'&&G.turn===ME&&!G.eUsed&&!AIRUN)return confirmNoEnergy(a);
+  dispatch(a);return}
  const go=t.dataset.go;
  if(go==='close')closeSheet();
  else if(go==='menu')menu();
