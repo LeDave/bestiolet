@@ -703,7 +703,7 @@ async function FireNet(room){
   watchPresence(cb){Db.onValue(r('presence'),s=>cb(s.val()||{}),()=>{})}
  };
 }
-let NET=null,NETROOM=null,ROOMREC=null,PRES={},UID=null,NAME='';
+let LOADED=false,NET=null,NETROOM=null,ROOMREC=null,PRES={},UID=null,NAME='',INVITE=null;
 const lsGet=k=>{try{return localStorage.getItem('bestiolet_'+k)??localStorage.getItem('trio_'+k)}catch(e){return null}};
 const lsSet=(k,v)=>{try{v==null?localStorage.removeItem('bestiolet_'+k):localStorage.setItem('bestiolet_'+k,v)}catch(e){}};
 async function roomOf(pw){const h=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('triominos|'+pw.trim()));return [...new Uint8Array(h)].map(b=>b.toString(16).padStart(2,'0')).join('')}
@@ -714,14 +714,19 @@ function online(){
  if(lsGet('room')&&NAME)return connect();
  login();
 }
-function login(err){
+function login(err,hash){
  MODE='login';G=null;
- screen(`<h2>En ligne</h2><p class="small">Le même mot de passe que pour Triolet : ton ami et toi arrivez dans le même salon privé.</p>
+ const inv=INVITE&&lsGet('room');
+ screen(`${inv?`<h2>Invitation !</h2>${parade()}<p>On t’a invité à une partie de Bestiolet.</p>`:`<h2>En ligne</h2><p class="small">Tape le mot de passe de ton salon privé. Ton ami pourra ensuite te rejoindre avec le lien que tu lui enverras.</p>`}
   <form id="lf" class="box" style="gap:10px">
    <label>Ton prénom<input class="inp" id="ln" maxlength="14" autocomplete="given-name" value="${esc(NAME)}"></label>
-   <label>Mot de passe du salon<input class="inp" id="lp" type="password" autocomplete="current-password"></label>
+   ${inv?'':'<label>Mot de passe du salon<input class="inp" id="lp" type="password" autocomplete="current-password"></label>'}
    <p class="err" id="le">${esc(err||'')}</p>
-   <button class="btn go wide" type="submit">Entrer</button></form>
+   <button class="btn go wide" type="submit">${inv?'Rejoindre la partie':'Entrer'}</button></form>
+  ${hash?`<details class="small" style="text-align:left"><summary style="cursor:pointer;min-height:32px">Nouveau mot de passe ? Son empreinte</summary>
+   <p>Pour autoriser ce mot de passe, il faut ajouter son empreinte dans les règles Firebase. Elle ne permet pas de retrouver le mot de passe.</p>
+   <input class="inp" id="lh" readonly value="${esc(hash)}" style="width:100%;font:12px monospace">
+   <p style="margin-top:8px;display:flex;gap:8px;align-items:center"><button class="btn" type="button" data-go="copyhash">Copier l’empreinte</button><span id="lhc"></span></p></details>`:''}
   <button class="btn ghost wide" data-go="home">Retour</button>`);
 }
 async function connect(){
@@ -731,15 +736,15 @@ async function connect(){
  screen(`<div class="wait"><i class="spin"></i>Connexion au salon…</div>`);
  try{
   NET=await (window.NET_FACTORY||FireNet)(room);NETROOM=room;
-  NET.presence(UID,NAME);NET.watchPresence(p=>{PRES=p||{};if(MODE==='net'&&G)render();else if(MODE==='net'&&!G)onRoom(ROOMREC)});
-  NET.watch(onRoom,netErr);
+  NET.presence(UID,NAME);NET.watchPresence(p=>{PRES=p||{};if(MODE==='net'&&G)render();else if(MODE==='net'&&!G&&LOADED)onRoom(ROOMREC)});
+  NET.watch(r=>{LOADED=true;onRoom(r)},netErr);
  }catch(e){netErr(e)}
 }
 function netErr(e){
  const c=String(e&&(e.code||e.message||e));
  if(MODE!=='net'&&MODE!=='login')return;
- const msg=c==='noload'?'Le jeu en ligne ne peut pas se connecter depuis cette page (Firebase y est bloqué). Ouvre le jeu depuis ton site GitHub, comme Triolet.':/permission/i.test(c)?'Accès refusé : ce n’est pas le mot de passe de Triolet. Vérifie-le, au caractère près.':'Impossible de joindre le serveur. Vérifie ta connexion.';
- NET=null;NETROOM=null;login(msg);
+ const msg=c==='noload'?'Le jeu en ligne ne peut pas se connecter depuis cette page (Firebase y est bloqué). Ouvre le jeu depuis ton site GitHub, comme Triolet.':/permission/i.test(c)?'Accès refusé : ce mot de passe n’est pas autorisé. Vérifie-le, au caractère près.':'Impossible de joindre le serveur. Vérifie ta connexion.';
+ const denied=/permission/i.test(c);NET=null;NETROOM=null;login(msg,denied?lsGet('room'):null);
 }
 function onRoom(rec){
  ROOMREC=rec;if(MODE!=='net')return;
@@ -749,11 +754,14 @@ function onRoom(rec){
   const wasOver=G&&G.phase==='over';G=g;if(!wasOver||g.phase!=='over')screen('');
   render();if(SHEET)openCard(SHEET.k,SHEET.u);return;
  }
+ if(INVITE){const id=INVITE;INVITE=null;
+  if(rec&&rec.status==='waiting'&&rec.id===id&&rec.host.uid!==UID){join();screen(`<div class="wait"><i class="spin"></i>On rejoint la partie de ${esc(rec.host.name)}…</div>`);return}
+  if(!(rec&&rec.id===id&&isSeat(rec)))toast('Cette invitation n’est plus valable : demande un nouveau lien.')}
  G=null;closeSheet();
  const opOnline=u=>PRES[u]?'<i class="on-ind ok"></i>':'<i class="on-ind"></i>';
  let b;
  if(!rec||!rec.status)b=`<p>Aucune partie dans le salon.</p><button class="btn go wide" data-go="create">Créer une partie</button>`;
- else if(rec.status==='waiting')b=rec.host.uid===UID?`<div class="wait"><i class="spin"></i>En attente de ton ami…</div><p class="small">Il doit ouvrir le jeu, choisir « En ligne » et taper le même mot de passe.</p><button class="btn ghost wide" data-go="cancel">Annuler</button>`
+ else if(rec.status==='waiting')b=rec.host.uid===UID?`<div class="wait"><i class="spin"></i>En attente de ton ami…</div><button class="btn go wide" data-go="invite">Inviter mon ami</button><p class="small">Envoie-lui le lien (WhatsApp, SMS…) : il touche le lien et arrive directement dans ta partie. Ce lien donne accès à ton salon, ne l’envoie qu’à lui.</p><button class="btn ghost wide" data-go="cancel">Annuler</button>`
   :`<p>${opOnline(rec.host.uid)} <b>${esc(rec.host.name)}</b> t’attend !</p><button class="btn go wide" data-go="join">Rejoindre la partie</button>`;
  else b=`<p>Une partie est en cours entre <b>${esc(rec.host?.name)}</b> et <b>${esc(rec.guest?.name)}</b>.</p><button class="btn wide" data-go="create">Lancer une nouvelle partie à la place</button>`;
  screen(`<h2>Salon en ligne</h2>${parade()}<p class="small">Connecté en tant que <b>${esc(NAME)}</b></p>${b}
@@ -761,6 +769,14 @@ function onRoom(rec){
 }
 function netDo(fn,fail){if(PENDING)return;PENDING=true;NET.tx(fn).then(ok=>{PENDING=false;if(!ok&&fail)toast(fail)}).catch(e=>{PENDING=false;netErr(e)})}
 const me=()=>({uid:UID,name:NAME});
+async function invite(){
+ if(!ROOMREC||ROOMREC.status!=='waiting')return;
+ const base=/github\.io$/.test(location.hostname)?location.origin+location.pathname:'https://ledave.github.io/bestiolet/';
+ const url=base+'#i='+lsGet('room')+'.'+ROOMREC.id,text=`${NAME} te défie à Bestiolet ! Touche le lien pour rejoindre la partie :`;
+ try{if(navigator.share){await navigator.share({title:'Bestiolet',text,url});return}}catch(e){if(e&&e.name==='AbortError')return}
+ try{await navigator.clipboard.writeText(url);toast('Lien copié : colle-le dans un message à ton ami.')}
+ catch(e){sheet(`<h2>Lien d’invitation</h2><p class="txt" style="text-align:center">Copie ce lien et envoie-le à ton ami.</p><input class="inp" readonly value="${esc(url)}" style="width:min(100%,520px);font:12px monospace" onfocus="this.select()"><div class="sbtn"><button class="btn wide ghost" data-go="close">Fermer</button></div>`,1)}
+}
 function create(){netDo(cur=>{if(cur&&cur.status==='waiting'&&cur.host.uid!==UID)return;return {id:rid(),status:'waiting',host:me(),ver:1,t:Date.now()}})}
 function join(){netDo(cur=>{if(!cur||cur.status!=='waiting'||cur.host.uid===UID)return;const first=Math.random()<.5?'p0':'p1';
  return {...cur,id:rid(),status:'playing',guest:me(),seats:{p0:cur.host.uid,p1:UID},s:JSON.stringify(newState('net',[cur.host.name,NAME],first)),ver:(cur.ver||0)+1,t:Date.now()}},'La partie n’est plus disponible.')}
@@ -774,8 +790,10 @@ function rematch(){
 /* ================= événements ================= */
 document.addEventListener('submit',async e=>{
  if(e.target.id!=='lf')return;e.preventDefault();
- const n=$('#ln').value.trim(),pw=$('#lp').value;
+ const n=$('#ln').value.trim(),pf=$('#lp');
  if(!n)return $('#le').textContent='Indique ton prénom.';
+ if(!pf){NAME=n;lsSet('name',n);return connect()}
+ const pw=pf.value;
  if(pw.trim().length<8)return $('#le').textContent='Le mot de passe fait au moins 8 caractères.';
  if(!window.crypto||!crypto.subtle)return $('#le').textContent='Ce navigateur ne permet pas le jeu en ligne ici.';
  NAME=n;lsSet('name',n);lsSet('room',await roomOf(pw));connect();
@@ -790,6 +808,8 @@ document.addEventListener('click',e=>{
  const go=t.dataset.go;
  if(go==='close')closeSheet();
  else if(go==='menu')menu();
+ else if(go==='invite')invite();
+ else if(go==='copyhash'){const f=$('#lh');f.select();(navigator.clipboard?navigator.clipboard.writeText(f.value):Promise.reject()).then(()=>{$('#lhc').textContent='Copiée !'},()=>{$('#lhc').textContent='Sélectionnée : copie-la à la main.'})}
  else if(go==='retreat'){if(G)retreatPick()}
  else if(go==='ai')startAI();
  else if(go==='online')online();
@@ -806,6 +826,8 @@ document.addEventListener('click',e=>{
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet()});
 NAME=lsGet('name')||'';
 home();
+{const m=/^#i=([0-9a-f]{64})\.([a-z0-9]+)$/.exec(location.hash);
+ if(m){lsSet('room',m[1]);INVITE=m[2];try{history.replaceState(null,'',location.pathname)}catch(e){}online()}}
 if('serviceWorker' in navigator&&/^https:|^http:\/\/localhost/.test(location.href)&&window.top===window)navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
 </script>
