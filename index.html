@@ -55,10 +55,10 @@ button.at{background:#e8542c;box-shadow:0 2px 0 #7a1e0a;cursor:pointer;touch-act
 .pat .an{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pat em{display:block;font-style:normal;font-weight:700;font-size:11.5px;opacity:.85;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pat .ens{flex:none;font-size:13px}
 .pat b{font:400 19px/1 'Lilita One',sans-serif;white-space:nowrap}.pat b small{font:800 12px Nunito,sans-serif;color:var(--gold);margin-left:2px}
-.pft{display:flex;justify-content:space-between;gap:4px;font-size:12px;font-weight:700;color:var(--mut);align-items:center;margin-top:auto;white-space:nowrap}.pft span{display:flex;align-items:center;gap:3px}
+.pft{display:flex;justify-content:space-between;gap:4px;font-size:12.5px;font-weight:800;color:#ffd0d0;align-items:center;margin-top:auto;white-space:nowrap;min-height:18px}.pft span{display:flex;align-items:center;gap:4px}.pft .ico{width:17px;height:17px}.pft .x2{font:400 13px 'Lilita One',sans-serif;color:#ff7a7a}.pft span+span{color:var(--mut)}
 @container (max-height:278px){.pat em{display:none}}
-@container (max-height:245px){.pft{display:none}.pat>*{min-height:30px}}
-@container (max-height:205px){.php{display:none}}
+@container (max-height:245px){.pat>*{min-height:30px}.pn{display:none}}
+@container (max-height:225px){.php{display:none}}
 .tile,.pan{-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}
 #peek{position:fixed;inset:0;z-index:50;display:none;place-items:center;background:#050210b0;pointer-events:none}#peek.show{display:grid}
 .pick{display:flex;gap:14px;justify-content:center;flex-wrap:wrap;--bw:min(26vw,120px);padding:8px 0}
@@ -87,6 +87,12 @@ button.at{background:#e8542c;box-shadow:0 2px 0 #7a1e0a;cursor:pointer;touch-act
 .tile.sel{box-shadow:0 0 0 .12em #1d1530,0 0 0 .45em var(--gold),0 0 1.8em var(--gold)}
 .tile.off{filter:saturate(.45) brightness(.75)}
 .tile.item{background:linear-gradient(160deg,#eef4ff,#8aa0c8 50%,#34446a)}
+.tile.back{background:linear-gradient(160deg,#a68aea,#4a2a90 55%,#241250);cursor:default}
+.bk{position:absolute;inset:.45em;border-radius:.6em;background:repeating-linear-gradient(45deg,#6b3fb0 0 .6em,#5a2fa0 .6em 1.2em);display:grid;place-items:center;box-shadow:inset 0 0 0 .15em #f5e7b870}
+.bk svg{width:52%;filter:drop-shadow(0 .15em .2em #0008)}
+.tile.flip{animation:flip .55s ease-out both}
+@keyframes flip{0%{transform:perspective(600px) rotateY(90deg)}100%{transform:none}}
+.pan.wait{justify-content:center;align-items:center;text-align:center;cursor:default;gap:8px}.pan.wait p{margin:0}.pan.wait .small{font-size:12.5px;color:var(--mut)}
 .ta{position:absolute;inset:.45em;border-radius:.6em;overflow:hidden;background:radial-gradient(circle at 50% 42%,#fff 0,var(--l,#eef2fa) 55%,var(--c,#8aa0c8) 140%);box-shadow:inset 0 0 0 .1em #0004}
 .ta svg{width:100%;height:100%;display:block;transform:scale(1.18) translateY(1%)}
 .item .ta svg{transform:scale(.9) translateY(-6%)}
@@ -100,8 +106,10 @@ button.at{background:#e8542c;box-shadow:0 2px 0 #7a1e0a;cursor:pointer;touch-act
 .b-en.z{filter:grayscale(1) brightness(.8)}
 .b-el{position:absolute;left:-.4em;top:-.4em;width:2.3em;height:2.3em;border-radius:50%;display:grid;place-items:center;background:#1d1530;border:.14em solid #f5e7b8;z-index:2}
 .b-el .ico{width:1.6em;height:1.6em}
-.rib{position:absolute;left:.45em;right:2.4em;bottom:.6em;z-index:1;background:#1d1530e8;color:#f5e7b8;font:400 max(11px,1.15em)/1.25 'Lilita One',sans-serif;text-align:center;border-radius:.45em;padding:.12em .35em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.hand .rib,.item .rib{right:.45em}
+.b-wk{position:absolute;left:-.4em;bottom:-.4em;width:2.3em;height:2.3em;border-radius:50%;display:grid;place-items:center;background:#1d1530;border:.16em solid #ff5a5a;z-index:2;box-shadow:0 .15em .3em #0008}
+.b-wk .ico{width:1.5em;height:1.5em}
+.rib{position:absolute;left:2.1em;right:2.4em;bottom:.6em;z-index:1;background:#1d1530e8;color:#f5e7b8;font:400 max(11px,1.15em)/1.25 'Lilita One',sans-serif;text-align:center;border-radius:.45em;padding:.12em .35em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hand .rib{right:.45em}.item .rib{left:.45em;right:.45em}
 .hand .b-hp{top:-.55em;bottom:auto;width:2.7em;height:3.1em}
 .hand .b-hp b{font-size:1.4em}
 .b-tag{position:absolute;left:-.3em;top:-.3em;z-index:2;background:#1d1530;color:#f5e7b8;font:800 max(10px,.95em)/1.3 Nunito,sans-serif;border-radius:1em;padding:.05em .5em;border:.12em solid #f5e7b8}
@@ -175,7 +183,7 @@ button.at{background:#e8542c;box-shadow:0 2px 0 #7a1e0a;cursor:pointer;touch-act
  .sh.col{flex-direction:column}
  .card{--w:min(280px,40vw,calc((86dvh - 60px)/1.62))}
 }
-@media(prefers-reduced-motion:reduce){.hit,.dmgf,#ko.show,.sh,.bg{animation:none}.tile{transition:none}}
+@media(prefers-reduced-motion:reduce){.tile.flip,.hit,.dmgf,#ko.show,.sh,.bg{animation:none}.tile{transition:none}}
 </style>
 </head>
 <body>
@@ -425,7 +433,7 @@ function act(g,s,a){
 }
 
 /* ================= contrôleur ================= */
-let G=null,ME='p0',AI=null,MODE='home',KEY=0,LASTFX=0,ENDFOR=null,AIRUN=false,PENDING=false;
+let WASHID=null,G=null,ME='p0',AI=null,MODE='home',KEY=0,LASTFX=0,ENDFOR=null,AIRUN=false,PENDING=false;
 const $=s=>document.querySelector(s);
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 const clone=o=>JSON.parse(JSON.stringify(o));
@@ -471,11 +479,12 @@ async function aiTurn(g){
 
 /* ================= rendu ================= */
 const DROP='<svg viewBox="0 0 40 46" aria-hidden="true"><path class="dr" d="M20 2C27 13 37 21 37 30A17 16 0 0 1 3 30C3 21 13 13 20 2Z" fill="#c8283a" stroke="#2a0610" stroke-width="2.5"/><path d="M11 28C11 23 14 18 17 15" stroke="#ff8a96" stroke-width="2.5" fill="none" stroke-linecap="round"/></svg>';
+const PAW='<svg viewBox="0 0 40 40" aria-hidden="true"><g fill="#ffd84a" stroke="#4a2a00" stroke-width="1.5"><ellipse cx="20" cy="27" rx="9" ry="7.5"/><circle cx="9" cy="17" r="4"/><circle cx="16" cy="10" r="4"/><circle cx="24" cy="10" r="4"/><circle cx="31" cy="17" r="4"/></g></svg>';
 function tile(c,o={}){
  const d=D(c),tap=o.attrs?' '+o.attrs:o.k?` data-tap="${o.k}" data-u="${c.u}"`:'',cls='tile'+(o.big?' big':'')+(o.hand?' hand':'')+(o.cls||'');
  if(c.t==='i')return `<button class="${cls} item"${tap} aria-label="${d.name}, objet"><span class="ta">${art(c.id)}</span><span class="b-tag">Objet</span><span class="rib">${d.name}</span></button>`;
  const e=EL[d.el],hpL=Math.max(0,d.hp-(c.dmg||0));
- return `<button class="${cls}" style="--c:${e.c};--l:${e.l}"${tap} aria-label="${d.name}, ${hpL} PV${o.inst?', '+c.en+' énergie':''}"><span class="ta">${art(c.id)}</span><span class="b-el">${ico(d.el)}</span>${o.inst?`<span class="b-en${c.en?'':' z'}"><b>${c.en}</b></span>`:''}<span class="b-hp${o.inst&&c.dmg?' hurt':''}">${DROP}<b>${hpL}</b></span>${o.big||o.hand?`<span class="rib">${d.name}</span>`:''}</button>`;
+ return `<button class="${cls}" style="--c:${e.c};--l:${e.l}"${tap} aria-label="${d.name}, ${hpL} PV${o.inst?', '+c.en+' énergie':''}"><span class="ta">${art(c.id)}</span><span class="b-el">${ico(d.el)}</span>${o.inst?`<span class="b-en${c.en?'':' z'}"><b>${c.en}</b></span>`:''}<span class="b-wk" title="Faiblesse : ${EL[WEAK[d.el]].n}">${ico(WEAK[d.el])}</span><span class="b-hp${o.inst&&c.dmg?' hurt':''}">${DROP}<b>${hpL}</b></span>${o.big||o.hand?`<span class="rib">${d.name}</span>`:''}</button>`;
 }
 function panel(c,k,mine){
  if(!c)return '';
@@ -486,7 +495,7 @@ function panel(c,k,mine){
   <div class="php"><span class="hpb"><i style="width:${r*100}%;background:${hcol(r)}"></i></span><span>${hpL} / ${d.hp} PV</span></div>
   <div class="pat">${d.atk.map((a,i)=>{const ok=c.en>=a.c,inner=`<span class="ens">${pips(a.c)}</span><span class="an">${a.n}${a.fx?`<em>${FX[a.fx](a.v)}</em>`:''}</span><b>${a.d}${wk?'<small>×2</small>':''}</b>`;
    return my&&ok?`<button class="at" data-do="atk" data-i="${i}" aria-label="Attaquer avec ${a.n}">${inner}</button>`:`<div class="${ok?'':'no'}">${inner}</div>`}).join('')}</div>
-  <div class="pft"><span>Faiblesse ${ico(WEAK[d.el])}</span><span>Retraite ${d.retreat}</span></div></div>`;
+  <div class="pft"><span>Faiblesse ${ico(WEAK[d.el])} <b class="x2">×2</b></span><span>Retraite ${d.retreat}</span></div></div>`;
 }
 function full(c,inst){
  const d=D(c);
@@ -506,9 +515,14 @@ function render(){
  const dots=n=>[0,1,2].map(i=>`<i class="dot${i<n?' on':''}"></i>`).join('');
  const opOn=MODE==='net'?`<i class="on-ind${PRES[ROOMREC?.seats?.[oth(ME)]]?' ok':''}"></i>`:'';
  $('#score').innerHTML=`<span><em>${esc(op.name)}</em>${opOn}${dots(op.ko)}</span><span><em>${esc(m.name)}</em>${dots(m.ko)}</span>`;
- const slots=(arr,k,mine)=>arr.map(b=>tile(b,{k,inst:1,cls:mine&&G.phase==='promote'&&G.promote.includes(ME)?' sel':''})).join('')+'<i class="slot"></i>'.repeat(3-arr.length);
- const act=(c,k)=>c?tile(c,{k,inst:1,big:1}):'<i class="slot big"></i>';
- $('#opp').innerHTML=`<div class="row">${slots(op.bench,'obench')}</div><div class="row act">${act(op.active,'oact')}${panel(op.active,'oact',0)}</div>`;
+ // pendant le déploiement, les cartes adverses restent face cachée ; elles se retournent au début du combat
+ const hide=G.phase==='setup',flip=!hide&&WASHID===KEY?' flip':'';WASHID=hide?KEY:null;
+ const slots=(arr,k,mine)=>arr.map(b=>tile(b,{k,inst:1,cls:mine?(G.phase==='promote'&&G.promote.includes(ME)?' sel':''):flip})).join('')+'<i class="slot"></i>'.repeat(3-arr.length);
+ const act=(c,k,f='')=>c?tile(c,{k,inst:1,big:1,cls:f}):'<i class="slot big"></i>';
+ const back=big=>`<i class="tile back${big?' big':''}" aria-label="Carte cachée"><span class="bk">${PAW}</span></i>`;
+ $('#opp').innerHTML=hide
+  ?`<div class="row">${op.bench.map(()=>back()).join('')+'<i class="slot"></i>'.repeat(3-op.bench.length)}</div><div class="row act">${op.active?back(1):'<i class="slot big"></i>'}<div class="pan wait"><p><b>${esc(op.name)}</b> ${op.ready?'est prêt.':'place ses cartes…'}</p><p class="small">Ses cartes seront révélées quand vous serez prêts tous les deux.</p></div></div>`
+  :`<div class="row">${slots(op.bench,'obench')}</div><div class="row act">${act(op.active,'oact',flip)}${panel(op.active,'oact',0)}</div>`;
  $('#me').innerHTML=`<div class="row act">${act(m.active,'mact')}${panel(m.active,'mact',1)}</div><div class="row">${slots(m.bench,'mbench',1)}</div>`;
  const handOn=(G.phase==='setup'&&!m.ready)||my;
  $('#hand').innerHTML=m.hand.map(c=>tile(c,{k:'hand',hand:1,cls:handOn?'':' off'})).join('')||'<span class="empty">Ta main est vide.</span>';
