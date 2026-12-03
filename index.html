@@ -482,7 +482,7 @@ const wait=ms=>new Promise(r=>setTimeout(r,ms));
 const clone=o=>JSON.parse(JSON.stringify(o));
 let toastT;
 function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('show'),2300)}
-function startAI(){WANT=false;if(GUNSUB){GUNSUB();GUNSUB=null}CODE=null;MODE='ai';G=newState('ai',[NAME||'Toi','Ordinateur']);ME='p0';AI='p1';KEY++;LASTFX=0;closeSheet();screen('');render()}
+function startAI(){WANT=false;leaveMark();if(GUNSUB){GUNSUB();GUNSUB=null}CODE=null;MODE='ai';G=newState('ai',[NAME||'Toi','Ordinateur']);ME='p0';AI='p1';KEY++;LASTFX=0;closeSheet();screen('');render()}
 function dispatch(a){
  if(!G)return;
  if(MODE==='net'){
@@ -567,7 +567,7 @@ function render(){
  if(!G)return;
  const m=G.P[ME],op=G.P[oth(ME)],my=G.phase==='play'&&G.turn===ME&&!AIRUN;
  const dots=n=>[0,1,2].map(i=>`<i class="dot${i<n?' on':''}"></i>`).join('');
- const opOn=MODE==='net'?`<i class="on-ind${PRES[ROOMREC?.seats?.[oth(ME)]]?' ok':''}"></i>`:'';
+ const opOn=MODE==='net'?`<i class="on-ind${ROOMREC?.on?.[ROOMREC?.seats?.[oth(ME)]]?' ok':''}"></i>`:'';
  $('#score').innerHTML=`<span><em>${esc(op.name)}</em>${opOn}${dots(op.ko)}</span><span><em>${esc(m.name)}</em>${dots(m.ko)}</span>`;
  // pendant le déploiement, les cartes adverses restent face cachée ; elles se retournent au début du combat
  const hide=G.phase==='setup',flip=!hide&&WASHID===KEY?' flip':'';WASHID=hide?KEY:null;
@@ -656,7 +656,7 @@ function closeSheet(){SHEET=null;$('#sheet').innerHTML=''}
 function screen(html,dim){$('#screen').innerHTML=html?`<div class="scr${dim?' dim':''}"><div class="box">${html}</div></div>`:''}
 const parade=()=>{const ids=shuffle(DEX.map(d=>d.id)).slice(0,3);return `<div class="parade">${ids.map(art).join('')}</div>`};
 function home(){
- MODE='home';WANT=false;if(GUNSUB){GUNSUB();GUNSUB=null}CODE=null;G=null;closeSheet();
+ MODE='home';WANT=false;leaveMark();if(GUNSUB){GUNSUB();GUNSUB=null}CODE=null;G=null;closeSheet();
  screen(`<h1>Bestiolet</h1>${parade()}<p class="small">Un jeu de cartes de combat : decks tirés au hasard, 12 créatures, 6 éléments.</p>
   <button class="btn go wide" data-go="ai">Jouer contre l’ordinateur</button>
   <button class="btn wide" data-go="online">Jouer en ligne avec un ami</button>
@@ -684,6 +684,7 @@ function menu(){
   <button class="btn wide go" data-go="ai">Nouvelle partie contre l’ordinateur</button>
   <button class="btn wide" data-go="${MODE==='net'?'lobby':'online'}">${MODE==='net'?'Retour au salon en ligne':'Jouer en ligne avec un ami'}</button>
   <button class="btn wide" data-go="logsheet">Journal de la partie</button>
+  ${MODE==='net'&&G&&G.phase!=='over'?'<button class="btn wide ghost" data-go="giveup">Abandonner la partie</button>':''}
   <button class="btn wide" data-go="rules">Règles</button>
   <button class="btn wide ghost" data-go="pseudo">Mon pseudo${NAME?' : '+esc(NAME):''}</button>
   ${AUTH?'<button class="btn wide ghost" data-go="logout">Se déconnecter</button>':''}
@@ -705,10 +706,12 @@ async function FireNet(){
   set(p,v){return Db.set(r(p),v)},
   watch(p,cb,err){return Db.onValue(r(p),s=>cb(s.val()),err||(()=>{}))},
   async tx(p,fn){let ab=false;const res=await Db.runTransaction(r(p),cur=>{ab=false;const v=fn(cur);if(v===undefined)ab=true;return v},{applyLocally:false});return res.committed&&!ab},
-  presence(uid,name){const me=r('presence/'+uid);Db.onValue(r('.info/connected'),s=>{if(s.val()){Db.onDisconnect(me).remove();Db.set(me,{name,t:Date.now()}).catch(()=>{})}})}
+  // « je suis là » dans une partie : effacé automatiquement à la déconnexion, remis à la reconnexion
+  mark(p){if(this._m===p)return;if(this._m)this.unmark(this._m);this._m=p;if(!this._c){this._c=1;Db.onValue(r('.info/connected'),s=>{if(s.val()&&this._m){const x=r(this._m);Db.onDisconnect(x).remove();Db.set(x,true).catch(()=>{})}})}else{const x=r(p);Db.onDisconnect(x).remove();Db.set(x,true).catch(()=>{})}},
+  unmark(p){const x=r(p);Db.onDisconnect(x).cancel();Db.set(x,null).catch(()=>{});if(this._m===p)this._m=null}
  };
 }
-let NET=null,AUTH=undefined,WANT=false,CODE=null,GUNSUB=null,MGUNSUB=null,ROOMREC=null,PRES={},UID=null,NAME='',INVITE=null,WANTJOIN=false,MYGAMES={},PRESON=false;
+let NET=null,AUTH=undefined,WANT=false,CODE=null,GUNSUB=null,MGUNSUB=null,ROOMREC=null,UID=null,NAME='',INVITE=null,WANTJOIN=false,CUR=null,AFTERFREE=null;
 const lsGet=k=>{try{return localStorage.getItem('bestiolet_'+k)??(k==='name'?localStorage.getItem('trio_name'):null)}catch(e){return null}};
 const lsSet=(k,v)=>{try{v==null?localStorage.removeItem('bestiolet_'+k):localStorage.setItem('bestiolet_'+k,v)}catch(e){}};
 const rid=()=>Math.random().toString(36).slice(2,10)+Date.now().toString(36);
@@ -724,7 +727,7 @@ async function online(){
  if(!NET){
   MODE='login';screen(spin('Connexion…'));
   try{NET=await (window.NET_FACTORY||FireNet)()}catch(e){return netErr(e)}
-  NET.onAuth(u=>{const was=AUTH;AUTH=u;if(!u){UID=null;PRESON=false}if(WANT&&(was===undefined||!!was!==!!u))afterAuth()});
+  NET.onAuth(u=>{const was=AUTH;AUTH=u;if(!u){UID=null}if(WANT&&(was===undefined||!!was!==!!u))afterAuth()});
   return;
  }
  if(AUTH!==undefined)afterAuth();
@@ -746,9 +749,9 @@ async function enter(){
  if(!WANT||!AUTH)return;
  if(!prof||!prof.name)return pseudoScreen(true);
  NAME=prof.name;lsSet('name',NAME);
- if(!PRESON){PRESON=true;NET.presence(UID,NAME);NET.watch('presence',p=>{PRES=p||{};if(MODE==='net'&&G)render()},()=>{})}
- if(MGUNSUB)MGUNSUB();MGUNSUB=NET.watch(`users/${UID}/games`,v=>{MYGAMES=v||{};if(MODE==='lobby'&&!(document.activeElement&&document.activeElement.id==='jc'))lobby()},()=>{});
- if(INVITE){const c=INVITE;INVITE=null;return openGame(c,true)}
+ // une seule partie en cours par joueur : users/<uid>/cur = {code, opp}
+ if(MGUNSUB)MGUNSUB();MGUNSUB=NET.watch(`users/${UID}/cur`,v=>{CUR=v||null;if(MODE==='lobby'&&!(document.activeElement&&document.activeElement.id==='jc'))lobby()},()=>{});
+ if(INVITE){const c=INVITE;INVITE=null;return whenFree(c,()=>openGame(c,true))}
  const last=lsGet('code');if(last)return openGame(last);
  lobby();
 }
@@ -766,33 +769,33 @@ function pseudoSheet(){
 }
 async function savePseudo(n){
  NAME=n;lsSet('name',n);
- if(AUTH&&NET){await NET.set(`users/${UID}/name`,n);if(PRESON)NET.set('presence/'+UID,{name:n,t:Date.now()}).catch(()=>{})}
+ if(AUTH&&NET){await NET.set(`users/${UID}/name`,n)}
 }
+const leaveMark=()=>{if(NET&&NET.unmark&&CODE&&UID)NET.unmark(`games/${CODE}/on/${UID}`)};
 function lobby(msg){
- MODE='lobby';G=null;closeSheet();if(GUNSUB){GUNSUB();GUNSUB=null}CODE=null;ROOMREC=null;lsSet('code',null);
- const list=Object.entries(MYGAMES||{}).sort((a,b)=>(b[1].t||0)-(a[1].t||0)).slice(0,6);
+ MODE='lobby';G=null;closeSheet();leaveMark();if(GUNSUB){GUNSUB();GUNSUB=null}CODE=null;ROOMREC=null;lsSet('code',null);
  screen(`<h2>Salon en ligne</h2>${parade()}<p class="small">Connecté en tant que <b>${esc(NAME)}</b></p>
-  <button class="btn go wide" data-go="create">Créer une partie</button>
+  <button class="btn go wide" data-go="create">${CUR&&CUR.code?'Nouvelle partie':'Créer une partie'}</button>
   <form id="jf" style="display:flex;gap:8px;width:100%"><input class="inp code-in" id="jc" placeholder="Code reçu" maxlength="7" autocapitalize="characters" autocomplete="off" spellcheck="false" aria-label="Code de la partie" style="flex:1;min-width:0"><button class="btn" type="submit">Rejoindre</button></form>
-  ${list.length?`<p class="small" style="text-align:left;margin-top:4px">Tes parties</p>${list.map(([c,v])=>`<button class="btn wide ghost" data-go="open" data-c="${esc(c)}"><span style="flex:1;text-align:left">${v.opp?'Contre '+esc(v.opp):'En attente d’un adversaire'}</span><small>${esc(fmtCode(c))}</small></button>`).join('')}`:''}
+  ${CUR&&CUR.code?`<p class="small" style="text-align:left;margin-top:4px">Ta partie</p><button class="btn wide" data-go="open" data-c="${esc(CUR.code)}"><span style="flex:1;text-align:left">${CUR.opp?'Contre '+esc(CUR.opp):'En attente d’un adversaire'}</span><small>${esc(fmtCode(CUR.code))}</small></button>`:''}
   <button class="btn ghost wide" data-go="pseudo">Changer de pseudo</button>
   <button class="btn ghost wide" data-go="ai">Jouer contre l’ordinateur</button>
   <button class="btn ghost wide" data-go="logout">Se déconnecter</button>`);
  if(msg)toast(msg);
 }
 function openGame(code,join){
- if(GUNSUB)GUNSUB();CODE=code;WANTJOIN=!!join;lsSet('code',code);MODE='net';G=null;closeSheet();screen(spin('Ouverture de la partie…'));
- GUNSUB=NET.watch('games/'+code,rec=>onGame(code,rec),netErr);
+ leaveMark();if(GUNSUB)GUNSUB();CODE=code;WANTJOIN=!!join;lsSet('code',code);MODE='net';G=null;closeSheet();screen(spin('Ouverture de la partie…'));
+ GUNSUB=NET.watch('games/'+code,rec=>onGame(code,rec),e=>{if(code!==CODE)return;if(/permission/i.test(String(e&&(e.code||e.message||e)))){return lobby('Cette partie est privée ou déjà complète.')}netErr(e)});
 }
 function onGame(code,rec){
  if(code!==CODE||MODE!=='net')return;ROOMREC=rec;
- if(!rec){NET.set(`users/${UID}/games/${code}`,null).catch(()=>{});return lobby(WANTJOIN?'Aucune partie avec ce code.':'Cette partie n’existe plus.')}
+ if(!rec){if(CUR&&CUR.code===code)NET.set(`users/${UID}/cur`,null).catch(()=>{});return lobby(WANTJOIN?'Aucune partie avec ce code.':'Cette partie n’existe plus.')}
  if(WANTJOIN){WANTJOIN=false;
   if(rec.status==='waiting'&&rec.host.uid!==UID){join();screen(spin(`On rejoint la partie de ${esc(rec.host.name)}…`));return}
   if(!isSeat(rec)&&!(rec.status==='waiting'&&rec.host.uid===UID))return lobby('Cette partie est déjà complète.')}
  if(rec.s&&(rec.status==='playing'||rec.status==='over')&&isSeat(rec)){
-  const g=JSON.parse(rec.s);ME=rec.seats.p0===UID?'p0':'p1';AI=null;
-  const opp=ME==='p0'?rec.guest?.name:rec.host?.name;if(opp&&MYGAMES[code]?.opp!==opp)NET.set(`users/${UID}/games/${code}`,{t:Date.now(),opp}).catch(()=>{});
+  const g=JSON.parse(rec.s);ME=rec.seats.p0===UID?'p0':'p1';AI=null;if(NET.mark&&!(rec.on&&rec.on[UID]))NET.mark(`games/${code}/on/${UID}`);
+  const opp=ME==='p0'?rec.guest?.name:rec.host?.name;if(opp&&(CUR?.code!==code||CUR?.opp!==opp))NET.set(`users/${UID}/cur`,{code,opp,t:Date.now()}).catch(()=>{});
   if(KEY!==rec.id){KEY=rec.id;LASTFX=g.fx?g.fx.n:0;ENDFOR=g.phase==='over'?KEY:null;closeSheet();screen('')}
   const wasOver=G&&G.phase==='over';G=g;if(!wasOver||g.phase!=='over')screen('');
   render();if(SHEET)openCard(SHEET.k,SHEET.u);return;
@@ -814,12 +817,33 @@ function netErr(e){
   <button class="btn go wide" data-go="online">Réessayer</button><button class="btn ghost wide" data-go="logout">Se déconnecter</button>`);
  screen(`<h2>Oups</h2><p>Impossible de joindre le serveur. Vérifie ta connexion.</p><button class="btn go wide" data-go="online">Réessayer</button><button class="btn ghost wide" data-go="home">Retour</button>`);
 }
+// avant de créer ou rejoindre : si une partie est encore en cours, on propose de la reprendre ou de l'abandonner
+async function whenFree(target,then){
+ const c=CUR&&CUR.code;if(!c||c===target)return then();
+ let rec=null;try{rec=await NET.get('games/'+c)}catch(e){}
+ const mine=rec&&(isSeat(rec)||(rec.status==='waiting'&&rec.host.uid===UID));
+ if(!rec||rec.status==='over'||!mine){NET.set(`users/${UID}/cur`,null).catch(()=>{});CUR=null;return then()}
+ AFTERFREE=then;
+ sheet(`<h2>Une partie à la fois</h2><p class="txt" style="text-align:center">Tu as déjà une partie en cours${CUR.opp?' contre <b>'+esc(CUR.opp)+'</b>':''} (code ${fmtCode(c)}). Termine-la, ou abandonne-la pour en commencer une autre.</p><div class="sbtn">
+  <button class="btn wide go" data-go="open" data-c="${esc(c)}">Reprendre cette partie</button>
+  <button class="btn wide" data-go="abandonthen">${rec.status==='waiting'?'L’annuler':'L’abandonner (défaite)'} et continuer</button>
+  <button class="btn wide ghost" data-go="close">Annuler</button></div>`,1);
+}
+function abandon(code,after){
+ netDo('games/'+code,cur=>{
+  if(!cur)return null;
+  if(cur.status==='waiting')return cur.host.uid===UID?null:undefined;
+  if(cur.status!=='playing'||!isSeat(cur))return;
+  const g=JSON.parse(cur.s),ms=cur.seats.p0===UID?'p0':'p1';g.phase='over';g.winner=oth(ms);lg(g,`${g.P[ms].name} abandonne la partie.`,ms);
+  return {...cur,s:JSON.stringify(g),status:'over',ver:(cur.ver||0)+1,t:Date.now()};
+ },'Impossible d’abandonner, réessaie.',()=>{NET.set(`users/${UID}/cur`,null).catch(()=>{});CUR=null;if(after)after()});
+}
 function netDo(path,fn,fail,ok){if(PENDING)return;PENDING=true;NET.tx(path,fn).then(r=>{PENDING=false;if(r&&ok)ok();if(!r&&fail)toast(fail)}).catch(e=>{PENDING=false;netErr(e)})}
 async function create(){
  if(PENDING)return;PENDING=true;
  try{for(let i=0;i<6;i++){const code=newCode();
    if(await NET.tx('games/'+code,cur=>cur?undefined:{id:rid(),status:'waiting',host:me(),ver:1,t:Date.now()})){
-    await NET.set(`users/${UID}/games/${code}`,{t:Date.now()});PENDING=false;return openGame(code)}}
+    await NET.set(`users/${UID}/cur`,{code,t:Date.now()});PENDING=false;return openGame(code)}}
   toast('Impossible de créer la partie, réessaie.')}catch(e){netErr(e)}
  PENDING=false;
 }
@@ -827,9 +851,9 @@ function join(){
  const code=CODE;let host='';
  netDo('games/'+code,cur=>{if(!cur||cur.status!=='waiting'||cur.host.uid===UID)return;host=cur.host.name;const first=Math.random()<.5?'p0':'p1';
   return {...cur,id:rid(),status:'playing',guest:me(),seats:{p0:cur.host.uid,p1:UID},s:JSON.stringify(newState('net',[cur.host.name,NAME],first)),ver:(cur.ver||0)+1,t:Date.now()}},
-  'La partie n’est plus disponible.',()=>NET.set(`users/${UID}/games/${code}`,{t:Date.now(),opp:host}).catch(()=>{}));
+  'La partie n’est plus disponible.',()=>NET.set(`users/${UID}/cur`,{code,opp:host,t:Date.now()}).catch(()=>{}));
 }
-function cancelGame(){const code=CODE;netDo('games/'+code,cur=>cur&&cur.status==='waiting'&&cur.host.uid===UID?null:undefined,null,()=>{NET.set(`users/${UID}/games/${code}`,null).catch(()=>{});lobby()})}
+function cancelGame(){const code=CODE;netDo('games/'+code,cur=>cur&&cur.status==='waiting'&&cur.host.uid===UID?null:undefined,null,()=>{NET.set(`users/${UID}/cur`,null).catch(()=>{});lobby()})}
 async function invite(){
  if(!CODE)return;
  const base=/github\.io$/.test(location.hostname)?location.origin+location.pathname:'https://ledave.github.io/bestiolet/';
@@ -844,7 +868,7 @@ function rematch(){
  netDo('games/'+CODE,cur=>{if(!cur||cur.id!==id||cur.status!=='over'||!isSeat(cur))return;const og=JSON.parse(cur.s);
   return {...cur,id:rid(),status:'playing',s:JSON.stringify(newState('net',[og.P.p0.name,og.P.p1.name],oth(og.first))),ver:(cur.ver||0)+1,t:Date.now()}});
 }
-function logout(){WANT=true;lsSet('code',null);if(GUNSUB){GUNSUB();GUNSUB=null}if(MGUNSUB){MGUNSUB();MGUNSUB=null}MYGAMES={};CODE=null;G=null;if(NET)NET.signOut().catch(()=>{});login()}
+function logout(){WANT=true;leaveMark();lsSet('code',null);if(GUNSUB){GUNSUB();GUNSUB=null}if(MGUNSUB){MGUNSUB();MGUNSUB=null}CUR=null;CODE=null;G=null;if(NET)NET.signOut().catch(()=>{});login()}
 
 /* ================= événements ================= */
 document.addEventListener('submit',async e=>{
@@ -862,7 +886,7 @@ document.addEventListener('submit',async e=>{
   closeSheet();toast('Pseudo enregistré : '+n);if(G)render();
  }else if(id==='jf'){
   const c=normCode($('#jc').value);if(c.length!==6)return toast('Le code fait 6 caractères, par exemple LOUP-7K.');
-  openGame(c,true);
+  whenFree(c,()=>openGame(c,true));
  }
 });
 document.addEventListener('click',e=>{
@@ -888,7 +912,10 @@ document.addEventListener('click',e=>{
  else if(go==='home')home();
  else if(go==='rules')sheet(RULES+'<div class="sbtn"><button class="btn wide ghost" data-go="close">Fermer</button></div>',1);
  else if(go==='logsheet')sheet(`<h2>Journal</h2><ul class="loglist">${G?logHTML(G.log):''}</ul><div class="sbtn"><button class="btn wide ghost" data-go="close">Fermer</button></div>`,1);
- else if(go==='create')create();
+ else if(go==='create'){closeSheet();whenFree(null,create)}
+ else if(go==='abandonthen'){closeSheet();const c=CUR&&CUR.code,f=AFTERFREE;AFTERFREE=null;if(c)abandon(c,f)}
+ else if(go==='giveup'){closeSheet();sheet(`<h2>Abandonner ?</h2><p class="txt" style="text-align:center">La partie compte comme une défaite pour toi.</p><div class="sbtn"><button class="btn wide atk" data-go="giveupok">Oui, abandonner</button><button class="btn wide ghost" data-go="close">Non, continuer</button></div>`,1)}
+ else if(go==='giveupok'){closeSheet();if(CODE)abandon(CODE)}
  else if(go==='join')join();
  else if(go==='cancel')cancelGame();
  else if(go==='rematch')rematch();
