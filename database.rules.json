@@ -2,14 +2,14 @@
   "rules": {
     "users": {
       "$uid": {
-        ".read": "auth != null && auth.token.email.matches(/^(boon|user1|user2|user3|user4)@bestiolet\\.app$/) && auth.uid === $uid",
-        ".write": "auth != null && auth.token.email.matches(/^(boon|user1|user2|user3|user4)@bestiolet\\.app$/) && auth.uid === $uid"
+        ".read": "auth != null && auth.token.email.matches(/^(boon|user1|user2|user3|user4|cocto)@bestiolet\\.app$/) && auth.uid === $uid",
+        ".write": "auth != null && auth.token.email.matches(/^(boon|user1|user2|user3|user4|cocto)@bestiolet\\.app$/) && auth.uid === $uid"
       }
     },
     "games": {
       "$code": {
-        ".read": "auth != null && auth.token.email.matches(/^(boon|user1|user2|user3|user4)@bestiolet\\.app$/) && (!data.exists() || data.child('status').val() === 'waiting' || (data.child('seats/p0').val() === auth.uid || data.child('seats/p1').val() === auth.uid))",
-        ".write": "auth != null && auth.token.email.matches(/^(boon|user1|user2|user3|user4)@bestiolet\\.app$/) && (!data.exists() || data.child('status').val() === 'waiting' || (data.child('seats/p0').val() === auth.uid || data.child('seats/p1').val() === auth.uid))",
+        ".read": "auth != null && auth.token.email.matches(/^(boon|user1|user2|user3|user4|cocto)@bestiolet\\.app$/) && (!data.exists() || data.child('status').val() === 'waiting' || (data.child('seats/p0').val() === auth.uid || data.child('seats/p1').val() === auth.uid))",
+        ".write": "auth != null && auth.token.email.matches(/^(boon|user1|user2|user3|user4|cocto)@bestiolet\\.app$/) && (!data.exists() || data.child('status').val() === 'waiting' || (data.child('seats/p0').val() === auth.uid || data.child('seats/p1').val() === auth.uid))",
         ".validate": "$code.length === 6"
       }
     }
