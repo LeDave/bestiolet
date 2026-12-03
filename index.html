@@ -183,7 +183,30 @@ button.at{background:#e8542c;box-shadow:0 2px 0 #7a1e0a;cursor:pointer;touch-act
  .sh.col{flex-direction:column}
  .card{--w:min(280px,40vw,calc((86dvh - 60px)/1.62))}
 }
-@media(prefers-reduced-motion:reduce){.tile.flip,.hit,.dmgf,#ko.show,.sh,.bg{animation:none}.tile{transition:none}}
+.selfd{flex:none;display:inline-flex;align-items:center;gap:2px;font:800 12px/1 Nunito,sans-serif;padding:3px 6px 3px 4px;border-radius:999px;white-space:nowrap}
+.selfd svg{width:11px;height:13px}
+.selfd.neg{background:#2a0610;color:#ff9a9a;box-shadow:inset 0 0 0 1.5px #ff5a5a}
+.selfd.pos{background:#0e2a18;color:#8ef0b0;box-shadow:inset 0 0 0 1.5px #3cc060}
+button.at .selfd.neg{background:#5a0c18;color:#fff}
+button.at .selfd.pos{background:#0e3a20;color:#fff}
+#turn{position:fixed;inset:0;z-index:45;pointer-events:none;display:none;overflow:hidden}
+#turn.show{display:block}
+#turn>*{position:absolute;left:50%;top:46%;translate:-50% -50%}
+#turn .txt{width:94vw}
+#turn .burst{width:170vmax;height:170vmax;border-radius:50%;background:repeating-conic-gradient(from 0deg,#ffd84a40 0 5deg,#0000 5deg 15deg);animation:burst 1.9s ease-out forwards}
+#turn .band{width:130vw;height:clamp(130px,26vh,240px);background:linear-gradient(90deg,#8e1f1a,#e8542c 28%,#ffb020 50%,#e8542c 72%,#8e1f1a);box-shadow:0 0 0 5px #1d1530,0 0 50px #ff8a3a;overflow:hidden;position:relative;animation:band 1.9s cubic-bezier(.2,.9,.3,1) forwards}
+#turn .band::before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg,#fff0 0 34px,#ffffff66 34px 38px,#fff0 38px 90px);animation:speed .3s linear infinite}
+#turn .spin-top{top:calc(46% - clamp(130px,26vh,240px)/2 - clamp(56px,15vmin,110px));width:clamp(110px,30vmin,220px);height:clamp(110px,30vmin,220px);filter:drop-shadow(0 0 18px #ffd84a);animation:topin 1.9s cubic-bezier(.3,.8,.4,1) forwards}
+#turn .spin-top svg{width:100%;height:100%;animation:spin .22s linear infinite}
+#turn .txt{text-align:center;font:400 clamp(46px,13vw,104px)/.92 'Lilita One',sans-serif;color:#fff;-webkit-text-stroke:.09em #1d1530;paint-order:stroke;text-shadow:0 .07em 0 #1d1530,0 0 .4em #ffd84a;animation:slam 1.9s cubic-bezier(.2,1.3,.4,1) forwards}
+#turn .txt small{display:block;font-size:.36em;color:#ffd84a;margin-top:.15em}
+@keyframes slam{0%{transform:rotate(-7deg) scale(3.2);opacity:0}12%{transform:rotate(-7deg) scale(.92);opacity:1}17%{transform:rotate(-7deg) scale(1.08) translateX(-8px)}22%{transform:rotate(-7deg) scale(1) translateX(7px)}27%{transform:rotate(-7deg) translateX(-3px)}32%{transform:rotate(-7deg) translateX(0)}82%{transform:rotate(-7deg) scale(1);opacity:1}100%{transform:rotate(-7deg) scale(1.7);opacity:0}}
+@keyframes band{0%{transform:rotate(-7deg) scaleX(0)}12%{transform:rotate(-7deg) scaleX(1)}82%{transform:rotate(-7deg) scaleX(1);opacity:1}100%{transform:rotate(-7deg) scaleX(1) translateX(40%);opacity:0}}
+@keyframes burst{0%{transform:scale(.15) rotate(0);opacity:0}15%{opacity:1}100%{transform:scale(1.15) rotate(100deg);opacity:0}}
+@keyframes topin{0%{transform:translateX(-130vw) scale(.5)}28%{transform:translateX(0) scale(1.15)}36%{transform:scale(1)}82%{transform:scale(1);opacity:1}100%{transform:translateX(130vw) scale(.5);opacity:0}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes speed{to{background-position:90px 0}}
+@media(prefers-reduced-motion:reduce){.tile.flip,#turn *,#turn *::before,.hit,.dmgf,#ko.show,.sh,.bg{animation:none}.tile{transition:none}}
 </style>
 </head>
 <body>
@@ -203,13 +226,14 @@ button.at{background:#e8542c;box-shadow:0 2px 0 #7a1e0a;cursor:pointer;touch-act
 <div id="ko"></div>
 <div id="toast" role="status"></div>
 <div id="peek" aria-hidden="true"></div>
+<div id="turn" role="status" aria-live="assertive"></div>
 <script>
 {
 /* ================= données ================= */
 const EL={feu:{n:'Feu',c:'#e8542c',l:'#ffe0c4'},eau:{n:'Eau',c:'#2f7fe0',l:'#d4eaff'},plante:{n:'Plante',c:'#3fa34d',l:'#ddf6cf'},foudre:{n:'Foudre',c:'#f2c318',l:'#fff6c4'},ombre:{n:'Ombre',c:'#6b3fb0',l:'#e8dbff'},pierre:{n:'Pierre',c:'#9a7b56',l:'#f2e6d2'}};
 const WEAK={plante:'feu',feu:'eau',eau:'foudre',foudre:'pierre',pierre:'plante',ombre:'ombre'};
 const GLY={feu:'M10 2C15 8 16 11 14 15C12 18 8 18 6 15C4 12 7 10 7 6C9 8 10 7 10 2Z',eau:'M10 2C13 7 16 10 16 13A6 6 0 0 1 4 13C4 10 7 7 10 2Z',plante:'M3 17C3 8 10 3 17 3C17 11 12 17 3 17Z',foudre:'M12 1L4 11H9L7 19L16 8H11Z',ombre:'M12 2A8 8 0 1 0 18 14A6.5 6.5 0 0 1 12 2Z',pierre:'M10 2L17 6V14L10 18L3 14V6Z'};
-const FX={coin:v=>`Pile ou face — face : +${v}`,heal:v=>`Se soigne de ${v}`,splash:v=>`${v} à chaque créature du banc adverse`,recoil:v=>`Se blesse de ${v}`,draw:v=>`Pioche ${v} carte`};
+const FX={coin:v=>`Pile ou face — face : +${v} dégâts`,heal:v=>`Puis se soigne de ${v} PV`,splash:v=>`Et ${v} à chaque créature du banc adverse`,recoil:v=>`Mais perd ${v} PV en attaquant`,draw:v=>`Puis tu pioches ${v} carte`};
 const DEX=[
  {id:'flamiche',name:'Flamiche',el:'feu',hp:60,retreat:1,atk:[{n:'Coup de queue',c:1,d:10},{n:'Flammèche',c:2,d:30}]},
  {id:'pyrognon',name:'Pyrognon',el:'feu',hp:100,retreat:2,atk:[{n:'Griffe',c:1,d:20},{n:'Fournaise',c:3,d:70,fx:'recoil',v:20}]},
@@ -360,7 +384,7 @@ function newState(mode,names,first){
  return g;
 }
 function startTurn(g,s){
- g.turn=s;g.phase='play';g.eUsed=false;g.rUsed=false;const p=g.P[s];
+ g.tn=(g.tn||0)+1;g.turn=s;g.phase='play';g.eUsed=false;g.rUsed=false;const p=g.P[s];
  if(p.deck.length)draw(p,1);else lg(g,`${p.name} n’a plus de carte à piocher.`,s);
 }
 function resolveKO(g,att){
@@ -486,6 +510,9 @@ function tile(c,o={}){
  const e=EL[d.el],hpL=Math.max(0,d.hp-(c.dmg||0));
  return `<button class="${cls}" style="--c:${e.c};--l:${e.l}"${tap} aria-label="${d.name}, ${hpL} PV${o.inst?', '+c.en+' énergie':''}"><span class="ta">${art(c.id)}</span><span class="b-el">${ico(d.el)}</span>${o.inst?`<span class="b-en${c.en?'':' z'}"><b>${c.en}</b></span>`:''}<span class="b-wk" title="Faiblesse : ${EL[WEAK[d.el]].n}">${ico(WEAK[d.el])}</span><span class="b-hp${o.inst&&c.dmg?' hurt':''}">${DROP}<b>${hpL}</b></span>${o.big||o.hand?`<span class="rib">${d.name}</span>`:''}</button>`;
 }
+const MDROP='<svg viewBox="0 0 40 46" aria-hidden="true"><path d="M20 2C27 13 37 21 37 30A17 16 0 0 1 3 30C3 21 13 13 20 2Z" fill="currentColor"/></svg>';
+// ce que l'attaque fait à la créature elle-même : rouge si elle perd des PV, vert si elle se soigne
+const selfB=(a,d)=>a.fx==='recoil'?`<span class="selfd neg" title="${d.name} perd ${a.v} PV">${MDROP}−${a.v}</span>`:a.fx==='heal'?`<span class="selfd pos" title="${d.name} récupère jusqu’à ${a.v} PV">${MDROP}+${a.v}</span>`:'';
 function panel(c,k,mine){
  if(!c)return '';
  const d=D(c),e=EL[d.el],hpL=Math.max(0,d.hp-c.dmg),r=hpL/d.hp,foe=G.P[mine?oth(ME):ME].active,wk=foe&&WEAK[D(foe).el]===d.el;
@@ -493,7 +520,7 @@ function panel(c,k,mine){
  return `<div class="pan" data-tap="${k}" data-u="${c.u}">
   <div class="pn">${ico(d.el)}<b>${d.name}</b></div>
   <div class="php"><span class="hpb"><i style="width:${r*100}%;background:${hcol(r)}"></i></span><span>${hpL} / ${d.hp} PV</span></div>
-  <div class="pat">${d.atk.map((a,i)=>{const ok=c.en>=a.c,inner=`<span class="ens">${pips(a.c)}</span><span class="an">${a.n}${a.fx?`<em>${FX[a.fx](a.v)}</em>`:''}</span><b>${a.d}${wk?'<small>×2</small>':''}</b>`;
+  <div class="pat">${d.atk.map((a,i)=>{const ok=c.en>=a.c,inner=`<span class="ens">${pips(a.c)}</span><span class="an">${a.n}${a.fx?`<em>${FX[a.fx](a.v)}</em>`:''}</span>${selfB(a,d)}<b>${a.d}${wk?'<small>×2</small>':''}</b>`;
    return my&&ok?`<button class="at" data-do="atk" data-i="${i}" aria-label="Attaquer avec ${a.n}">${inner}</button>`:`<div class="${ok?'':'no'}">${inner}</div>`}).join('')}</div>
   <div class="pft"><span>Faiblesse ${ico(WEAK[d.el])} <b class="x2">×2</b></span><span>Retraite ${d.retreat}</span></div></div>`;
 }
@@ -543,14 +570,24 @@ function render(){
  $('#hint').textContent=h;
  $('#actions').innerHTML=acts;
  if(G.fx&&G.fx.n!==LASTFX){LASTFX=G.fx.n;playFx(G.fx)}
+ if(G.phase==='play'&&G.turn===ME&&!AIRUN){const tk=KEY+':'+(G.tn||0);if(tk!==TURNSHOWN){TURNSHOWN=tk;setTimeout(()=>{if(G&&G.turn===ME&&G.phase==='play')showTurn()},Date.now()-KOAT<1500?1450:250)}}
  if(G.phase==='over'&&ENDFOR!==KEY){ENDFOR=KEY;setTimeout(showEnd,1200)}
 }
 const logHTML=l=>l.map(x=>`<li class="${x.s===ME?'':x.s?'op':'sys'}">${esc(x.m)}</li>`).join('');
+const TOP='<svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="46" fill="#1d1530"/><circle cx="50" cy="50" r="42" fill="#ffd84a"/><path d="M50 10C66 18 70 34 62 46L50 50C58 36 56 22 50 10ZM85 70C69 79 53 75 46 63L50 50C55 65 69 72 85 70ZM15 70C16 52 28 41 42 41L50 50C34 47 22 56 15 70Z" fill="#e8542c"/><path d="M50 10C42 22 40 36 50 50M85 70C70 66 58 58 50 50M15 70C30 64 42 58 50 50" stroke="#1d1530" stroke-width="3" fill="none"/><circle cx="50" cy="50" r="12" fill="#6b3fb0" stroke="#1d1530" stroke-width="3"/><circle cx="46" cy="46" r="4" fill="#fff" opacity=".7"/></svg>';
+let TURNSHOWN=null,KOAT=0,turnT;
+function showTurn(){
+ const t=$('#turn');
+ t.innerHTML=`<div class="burst"></div><div class="band"></div><div class="spin-top">${TOP}</div><div class="txt">C’EST TON TOUR !<small>Tour ${Math.ceil((G?.tn||1)/2)}</small></div>`;
+ t.classList.remove('show');void t.offsetWidth;t.classList.add('show');
+ try{navigator.vibrate&&navigator.vibrate([70,50,70])}catch(e){}
+ clearTimeout(turnT);turnT=setTimeout(()=>{t.classList.remove('show');t.innerHTML=''},1950);
+}
 function playFx(f){
  for(const[u,t]of Object.entries(f.m||{})){const el=document.querySelector(`.field [data-u="${u}"]`);if(!el)continue;
   if(t[0]==='-'){el.classList.remove('hit');void el.offsetWidth;el.classList.add('hit')}
   const s=document.createElement('span');s.className='dmgf'+(t==='+1'?' en':t[0]==='+'?' heal':'');s.textContent=t;el.appendChild(s);setTimeout(()=>s.remove(),1200)}
- if(f.ko&&f.ko.length){const k=$('#ko');k.innerHTML=`K.O. !<small>${esc(f.ko.join(', '))}</small>`;k.classList.remove('show');void k.offsetWidth;k.classList.add('show')}
+ if(f.ko&&f.ko.length){KOAT=Date.now();const k=$('#ko');k.innerHTML=`K.O. !<small>${esc(f.ko.join(', '))}</small>`;k.classList.remove('show');void k.offsetWidth;k.classList.add('show')}
 }
 /* fiche détaillée d'une carte */
 let SHEET=null;
@@ -566,7 +603,7 @@ function openCard(k,u){
   else b+=`<p class="note">${c.t==='i'?'Les objets se jouent pendant ton tour.':'Tu pourras la poser pendant ton tour.'}</p>`;
  }else if(k==='mact'&&my){
   b+=B('energy',`${pips(1)} Donner 1 énergie`,G.eUsed);
-  b+=d.atk.map((a,i)=>`<button class="btn wide atk" data-do="atk" data-i="${i}" ${c.en<a.c?'disabled':''}>${a.n} — ${a.d}${WEAK[D(G.P[oth(ME)].active).el]===d.el?' ×2':''}</button>`).join('');
+  b+=d.atk.map((a,i)=>`<button class="btn wide atk" data-do="atk" data-i="${i}" ${c.en<a.c?'disabled':''}>${a.n} — ${a.d}${WEAK[D(G.P[oth(ME)].active).el]===d.el?' ×2':''}${a.fx==='recoil'?` · ${d.name} perd ${a.v} PV`:a.fx==='heal'?` · se soigne de ${a.v}`:''}</button>`).join('');
  }else if(k==='mbench'){
   if(G.phase==='promote'&&G.promote.includes(ME))b+=B('promote','Envoyer au combat',false,'go');
   else if(my){const ac=m.active,cost=D(ac).retreat;
