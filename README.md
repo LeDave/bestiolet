@@ -12,7 +12,7 @@ Jouer : https://ledave.github.io/bestiolet/
 
 Projet Firebase dédié (`bestiolet-8f86e`) : comptes e-mail/mot de passe créés par l'organisateur, et parties à code (façon Among Us).
 
-- Seuls les comptes listés dans `members` (Realtime Database) peuvent jouer. Règles : `database.rules.json`.
-- Ajouter un joueur : Authentication → Users → Add user, puis dans Realtime Database → Données, ajouter `members/<UID du joueur> : true`.
-- Retirer un joueur : désactiver son compte (Authentication → Users), ou supprimer sa ligne dans `members`.
+- Seuls les e-mails listés dans les règles (`database.rules.json`) peuvent jouer.
+- Ajouter un joueur : Authentication → Users → Add user, puis ajouter son nom d'e-mail dans la liste `(boon|user1|…)` des règles, et republier.
+- Retirer un joueur : désactiver son compte (Authentication → Users), ou le retirer de la liste.
 - Une partie : « Créer une partie » donne un code (ex. `LOUP-7K`) et un lien `…/bestiolet/#c=LOUP7K` à partager.

@@ -1,26 +1,22 @@
 {
   "rules": {
-    "members": {
-      ".read": false,
-      ".write": false
-    },
     "users": {
       "$uid": {
-        ".read": "auth != null && root.child('members').child(auth.uid).val() === true",
-        ".write": "auth != null && auth.uid === $uid && root.child('members').child(auth.uid).val() === true"
+        ".read": "auth != null && auth.token.email.matches(/^(boon|user1|user2|user3|user4)@bestiolet\\.app$/)",
+        ".write": "auth != null && auth.token.email.matches(/^(boon|user1|user2|user3|user4)@bestiolet\\.app$/) && auth.uid === $uid"
       }
     },
     "games": {
       "$code": {
-        ".read": "auth != null && root.child('members').child(auth.uid).val() === true",
-        ".write": "auth != null && root.child('members').child(auth.uid).val() === true",
+        ".read": "auth != null && auth.token.email.matches(/^(boon|user1|user2|user3|user4)@bestiolet\\.app$/)",
+        ".write": "auth != null && auth.token.email.matches(/^(boon|user1|user2|user3|user4)@bestiolet\\.app$/)",
         ".validate": "$code.length === 6"
       }
     },
     "presence": {
-      ".read": "auth != null && root.child('members').child(auth.uid).val() === true",
+      ".read": "auth != null && auth.token.email.matches(/^(boon|user1|user2|user3|user4)@bestiolet\\.app$/)",
       "$uid": {
-        ".write": "auth != null && auth.uid === $uid && root.child('members').child(auth.uid).val() === true"
+        ".write": "auth != null && auth.token.email.matches(/^(boon|user1|user2|user3|user4)@bestiolet\\.app$/) && auth.uid === $uid"
       }
     }
   }
