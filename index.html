@@ -166,6 +166,8 @@ button.at{background:#e8542c;box-shadow:0 2px 0 #7a1e0a;cursor:pointer;touch-act
 .box label{display:flex;flex-direction:column;gap:4px;text-align:left;font-weight:800;font-size:14px}
 .inp{min-height:46px;border-radius:12px;border:2px solid #ffffff30;background:#120c2a;color:var(--ink);padding:8px 12px;font:600 16px Nunito,sans-serif}
 .inp:focus{outline:none;border-color:var(--gold)}
+.code{font:400 clamp(40px,12vw,56px)/1.1 'Lilita One',sans-serif;letter-spacing:.08em;color:var(--gold);background:#0d0820;border-radius:16px;padding:10px 8px;border:2px dashed #ffd84a80;user-select:all;-webkit-user-select:all}
+.code-in{text-transform:uppercase;letter-spacing:.12em;font-weight:800}
 .err{color:#ffa0a0;font-weight:700;font-size:14px;min-height:1em}
 .wait{display:flex;align-items:center;justify-content:center;gap:10px;font-weight:800}
 .spin{width:20px;height:20px;border:3px solid #ffffff30;border-top-color:var(--gold);border-radius:50%;animation:spin 1s linear infinite}
@@ -480,13 +482,13 @@ const wait=ms=>new Promise(r=>setTimeout(r,ms));
 const clone=o=>JSON.parse(JSON.stringify(o));
 let toastT;
 function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('show'),2300)}
-function startAI(){MODE='ai';G=newState('ai',[NAME||'Toi','Ordinateur']);ME='p0';AI='p1';KEY++;LASTFX=0;closeSheet();screen('');render()}
+function startAI(){WANT=false;if(GUNSUB){GUNSUB();GUNSUB=null}CODE=null;MODE='ai';G=newState('ai',[NAME||'Toi','Ordinateur']);ME='p0';AI='p1';KEY++;LASTFX=0;closeSheet();screen('');render()}
 function dispatch(a){
  if(!G)return;
  if(MODE==='net'){
   if(PENDING)return;const pre=act(clone(G),ME,a);if(pre!==true)return toast(pre);
   PENDING=true;const id=ROOMREC&&ROOMREC.id;
-  NET.tx(cur=>{if(!cur||cur.id!==id||!cur.s)return;const g=JSON.parse(cur.s);if(act(g,ME,a)!==true)return;return {...cur,s:JSON.stringify(g),ver:(cur.ver||0)+1,status:g.phase==='over'?'over':'playing',t:Date.now()}})
+  NET.tx('games/'+CODE,cur=>{if(!cur||cur.id!==id||!cur.s)return;const g=JSON.parse(cur.s);if(act(g,ME,a)!==true)return;return {...cur,s:JSON.stringify(g),ver:(cur.ver||0)+1,status:g.phase==='over'?'over':'playing',t:Date.now()}})
    .then(ok=>{PENDING=false;if(!ok)toast('Action refusée, la partie a changé.')}).catch(e=>{PENDING=false;netErr(e)});
   return;
  }
@@ -654,7 +656,7 @@ function closeSheet(){SHEET=null;$('#sheet').innerHTML=''}
 function screen(html,dim){$('#screen').innerHTML=html?`<div class="scr${dim?' dim':''}"><div class="box">${html}</div></div>`:''}
 const parade=()=>{const ids=shuffle(DEX.map(d=>d.id)).slice(0,3);return `<div class="parade">${ids.map(art).join('')}</div>`};
 function home(){
- MODE='home';G=null;closeSheet();
+ MODE='home';WANT=false;if(GUNSUB){GUNSUB();GUNSUB=null}CODE=null;G=null;closeSheet();
  screen(`<h1>Bestiolet</h1>${parade()}<p class="small">Un jeu de cartes de combat : decks tirés au hasard, 12 créatures, 6 éléments.</p>
   <button class="btn go wide" data-go="ai">Jouer contre l’ordinateur</button>
   <button class="btn wide" data-go="online">Jouer en ligne avec un ami</button>
@@ -666,7 +668,7 @@ function showEnd(){
  screen(`<h2>${w==='draw'?'Égalité !':w===ME?'Victoire !':'Défaite…'}</h2><p>${w==='draw'?'Les deux camps tombent en même temps.':w===ME?'Tes bestioles ont tout raflé !':esc(G.P[w].name)+' l’emporte cette fois.'}</p>
   <p class="small">K.O. infligés : ${m.ko} à ${G.P[oth(ME)].ko}</p>${hero?`<div class="parade">${art(hero.id)}</div>`:''}
   <button class="btn go wide" data-go="rematch">${MODE==='net'?'Revanche en ligne':'Rejouer avec de nouvelles cartes'}</button>
-  <button class="btn ghost wide" data-go="board">Voir le plateau</button><button class="btn ghost wide" data-go="home">Menu principal</button>`,1);
+  <button class="btn ghost wide" data-go="board">Voir le plateau</button><button class="btn ghost wide" data-go="${MODE==='net'?'lobby':'home'}">${MODE==='net'?'Retour au salon':'Menu principal'}</button>`,1);
 }
 const RULES=`<h2>Règles</h2><div class="txt"><ul>
  <li>Chaque joueur reçoit un deck aléatoire de 20 cartes (12 créatures, 8 objets) et 6 cartes en main.</li>
@@ -680,123 +682,188 @@ const RULES=`<h2>Règles</h2><div class="txt"><ul>
 function menu(){
  sheet(`<h2>Menu</h2><div class="sbtn">
   <button class="btn wide go" data-go="ai">Nouvelle partie contre l’ordinateur</button>
-  <button class="btn wide" data-go="online">${MODE==='net'?'Salon en ligne':'Jouer en ligne avec un ami'}</button>
+  <button class="btn wide" data-go="${MODE==='net'?'lobby':'online'}">${MODE==='net'?'Retour au salon en ligne':'Jouer en ligne avec un ami'}</button>
   <button class="btn wide" data-go="logsheet">Journal de la partie</button>
   <button class="btn wide" data-go="rules">Règles</button>
-  ${NET||lsGet('room')?'<button class="btn wide ghost" data-go="relog">Changer de prénom ou de mot de passe</button>':''}
+  <button class="btn wide ghost" data-go="pseudo">Mon pseudo${NAME?' : '+esc(NAME):''}</button>
+  ${AUTH?'<button class="btn wide ghost" data-go="logout">Se déconnecter</button>':''}
   <button class="btn wide ghost" data-go="home">Accueil</button>
   <button class="btn wide ghost" data-go="close">Fermer</button></div>`,1);
 }
 
-/* ================= réseau (Firebase, comme Triolet) ================= */
-// Même projet Firebase et même mot de passe que Triolet : les données vont dans rooms/<empreinte>/bestiolet/
-const FB_CONFIG={apiKey:"AIzaSyCeiEihY4Z9seOuthhpZC4jceliTRbWbJg",authDomain:"triominos-52e14.firebaseapp.com",databaseURL:"https://triominos-52e14-default-rtdb.europe-west1.firebasedatabase.app",projectId:"triominos-52e14",storageBucket:"triominos-52e14.firebasestorage.app",messagingSenderId:"982932419561",appId:"1:982932419561:web:393c36a9087b53d11a9178"};
-async function FireNet(room){
+/* ================= réseau : comptes Firebase + codes de partie (façon Among Us) ================= */
+const FB_CONFIG={apiKey:"AIzaSyATrtFkdmWPnOclqfBr6gz-NAFvH7A9f1k",authDomain:"bestiolet-8f86e.firebaseapp.com",databaseURL:"https://bestiolet-8f86e-default-rtdb.europe-west1.firebasedatabase.app",projectId:"bestiolet-8f86e",storageBucket:"bestiolet-8f86e.firebasestorage.app",messagingSenderId:"328999508712",appId:"1:328999508712:web:f662bb015313834155875d"};
+async function FireNet(){
  const V='10.12.2',B=`https://www.gstatic.com/firebasejs/${V}/`;
- let A,Db;try{[A,Db]=await Promise.all([import(B+'firebase-app.js'),import(B+'firebase-database.js')])}catch(e){const er=new Error('noload');er.code='noload';throw er}
- const app=A.initializeApp(window.FIREBASE_CONFIG||FB_CONFIG,'bestiolet'),db=Db.getDatabase(app);
- const r=p=>Db.ref(db,'rooms/'+room+'/bestiolet/'+p);
+ let A,Db,Au;try{[A,Db,Au]=await Promise.all([import(B+'firebase-app.js'),import(B+'firebase-database.js'),import(B+'firebase-auth.js')])}catch(e){const er=new Error('noload');er.code='noload';throw er}
+ const app=A.initializeApp(window.FIREBASE_CONFIG||FB_CONFIG,'bestiolet'),db=Db.getDatabase(app),auth=Au.getAuth(app),r=p=>Db.ref(db,p);
  return {
-  watch(cb,err){Db.onValue(r('game'),s=>cb(s.val()),err)},
-  async tx(fn){let ab=false;const res=await Db.runTransaction(r('game'),cur=>{ab=false;const v=fn(cur);if(v===undefined)ab=true;return v},{applyLocally:false});return res.committed&&!ab},
-  presence(uid,name){const me=r('presence/'+uid);Db.onValue(Db.ref(db,'.info/connected'),s=>{if(s.val()){Db.onDisconnect(me).remove();Db.set(me,{name,t:Date.now()})}})},
-  watchPresence(cb){Db.onValue(r('presence'),s=>cb(s.val()||{}),()=>{})}
+  onAuth(cb){Au.onAuthStateChanged(auth,u=>cb(u?{uid:u.uid,email:u.email}:null))},
+  signIn(e,p){return Au.signInWithEmailAndPassword(auth,e,p)},
+  signOut(){return Au.signOut(auth)},
+  get(p){return Db.get(r(p)).then(s=>s.val())},
+  set(p,v){return Db.set(r(p),v)},
+  watch(p,cb,err){return Db.onValue(r(p),s=>cb(s.val()),err||(()=>{}))},
+  async tx(p,fn){let ab=false;const res=await Db.runTransaction(r(p),cur=>{ab=false;const v=fn(cur);if(v===undefined)ab=true;return v},{applyLocally:false});return res.committed&&!ab},
+  presence(uid,name){const me=r('presence/'+uid);Db.onValue(r('.info/connected'),s=>{if(s.val()){Db.onDisconnect(me).remove();Db.set(me,{name,t:Date.now()}).catch(()=>{})}})}
  };
 }
-let LOADED=false,NET=null,NETROOM=null,ROOMREC=null,PRES={},UID=null,NAME='',INVITE=null;
-const lsGet=k=>{try{return localStorage.getItem('bestiolet_'+k)??localStorage.getItem('trio_'+k)}catch(e){return null}};
+let NET=null,AUTH=undefined,WANT=false,CODE=null,GUNSUB=null,MGUNSUB=null,ROOMREC=null,PRES={},UID=null,NAME='',INVITE=null,WANTJOIN=false,MYGAMES={},PRESON=false;
+const lsGet=k=>{try{return localStorage.getItem('bestiolet_'+k)??(k==='name'?localStorage.getItem('trio_name'):null)}catch(e){return null}};
 const lsSet=(k,v)=>{try{v==null?localStorage.removeItem('bestiolet_'+k):localStorage.setItem('bestiolet_'+k,v)}catch(e){}};
-async function roomOf(pw){const h=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('triominos|'+pw.trim()));return [...new Uint8Array(h)].map(b=>b.toString(16).padStart(2,'0')).join('')}
 const rid=()=>Math.random().toString(36).slice(2,10)+Date.now().toString(36);
 const isSeat=r=>!!(r&&r.seats&&(r.seats.p0===UID||r.seats.p1===UID));
-function online(){
- closeSheet();UID=lsGet('uid');if(!UID){UID=rid();lsSet('uid',UID)}NAME=lsGet('name')||'';
- if(lsGet('room')&&NAME)return connect();
- login();
+const ABC='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+const newCode=()=>Array.from({length:6},()=>ABC[rnd(ABC.length)]).join('');
+const normCode=s=>String(s||'').toUpperCase().replace(/[^A-Z0-9]/g,'').replace(/[O]/g,'0').replace(/[I]/g,'1').slice(0,6);
+const fmtCode=c=>c.slice(0,3)+'-'+c.slice(3);
+const spin=t=>`<div class="wait"><i class="spin"></i>${t}</div>`;
+const me=()=>({uid:UID,name:NAME});
+async function online(){
+ closeSheet();WANT=true;
+ if(!NET){
+  MODE='login';screen(spin('Connexion…'));
+  try{NET=await (window.NET_FACTORY||FireNet)()}catch(e){return netErr(e)}
+  NET.onAuth(u=>{const was=AUTH;AUTH=u;if(!u){UID=null;PRESON=false}if(WANT&&(was===undefined||!!was!==!!u))afterAuth()});
+  return;
+ }
+ if(AUTH!==undefined)afterAuth();
 }
-function login(err,hash){
- MODE='login';G=null;
- const inv=INVITE&&lsGet('room');
- screen(`${inv?`<h2>Invitation !</h2>${parade()}<p>On t’a invité à une partie de Bestiolet.</p>`:`<h2>En ligne</h2><p class="small">Tape le mot de passe de ton salon privé. Ton ami pourra ensuite te rejoindre avec le lien que tu lui enverras.</p>`}
+function afterAuth(){if(!WANT)return;if(!AUTH)return login();enter()}
+function login(err){
+ MODE='login';G=null;closeSheet();
+ screen(`${INVITE?`<h2>Invitation !</h2>${parade()}<p>On t’a invité à une partie (code <b>${fmtCode(INVITE)}</b>). Connecte-toi pour la rejoindre.</p>`:`<h2>En ligne</h2>${parade()}<p class="small">Connecte-toi avec le compte que t’a créé l’organisateur.</p>`}
   <form id="lf" class="box" style="gap:10px">
-   <label>Ton prénom<input class="inp" id="ln" maxlength="14" autocomplete="given-name" value="${esc(NAME)}"></label>
-   ${inv?'':'<label>Mot de passe du salon<input class="inp" id="lp" type="password" autocomplete="current-password"></label>'}
+   <label>E-mail<input class="inp" id="le_" type="email" autocomplete="username" autocapitalize="off" value="${esc(lsGet('email')||'')}"></label>
+   <label>Mot de passe<input class="inp" id="lp" type="password" autocomplete="current-password"></label>
    <p class="err" id="le">${esc(err||'')}</p>
-   <button class="btn go wide" type="submit">${inv?'Rejoindre la partie':'Entrer'}</button></form>
-  ${hash?`<details class="small" style="text-align:left"><summary style="cursor:pointer;min-height:32px">Nouveau mot de passe ? Son empreinte</summary>
-   <p>Pour autoriser ce mot de passe, il faut ajouter son empreinte dans les règles Firebase. Elle ne permet pas de retrouver le mot de passe.</p>
-   <input class="inp" id="lh" readonly value="${esc(hash)}" style="width:100%;font:12px monospace">
-   <p style="margin-top:8px;display:flex;gap:8px;align-items:center"><button class="btn" type="button" data-go="copyhash">Copier l’empreinte</button><span id="lhc"></span></p></details>`:''}
+   <button class="btn go wide" type="submit">Se connecter</button></form>
   <button class="btn ghost wide" data-go="home">Retour</button>`);
 }
-async function connect(){
- MODE='net';const room=lsGet('room');
- if(NET&&NETROOM!==room){location.reload();return}
- if(NET){onRoom(ROOMREC);return}
- screen(`<div class="wait"><i class="spin"></i>Connexion au salon…</div>`);
- try{
-  NET=await (window.NET_FACTORY||FireNet)(room);NETROOM=room;
-  NET.presence(UID,NAME);NET.watchPresence(p=>{PRES=p||{};if(MODE==='net'&&G)render();else if(MODE==='net'&&!G&&LOADED)onRoom(ROOMREC)});
-  NET.watch(r=>{LOADED=true;onRoom(r)},netErr);
- }catch(e){netErr(e)}
+async function enter(){
+ UID=AUTH.uid;MODE='lobby';screen(spin('Ouverture du salon…'));
+ let prof;try{prof=await NET.get('users/'+UID)}catch(e){return netErr(e)}
+ if(!WANT||!AUTH)return;
+ if(!prof||!prof.name)return pseudoScreen(true);
+ NAME=prof.name;lsSet('name',NAME);
+ if(!PRESON){PRESON=true;NET.presence(UID,NAME);NET.watch('presence',p=>{PRES=p||{};if(MODE==='net'&&G)render()},()=>{})}
+ if(MGUNSUB)MGUNSUB();MGUNSUB=NET.watch(`users/${UID}/games`,v=>{MYGAMES=v||{};if(MODE==='lobby'&&!(document.activeElement&&document.activeElement.id==='jc'))lobby()},()=>{});
+ if(INVITE){const c=INVITE;INVITE=null;return openGame(c,true)}
+ const last=lsGet('code');if(last)return openGame(last);
+ lobby();
 }
-function netErr(e){
- const c=String(e&&(e.code||e.message||e));
- if(MODE!=='net'&&MODE!=='login')return;
- const msg=c==='noload'?'Le jeu en ligne ne peut pas se connecter depuis cette page (Firebase y est bloqué). Ouvre le jeu depuis ton site GitHub, comme Triolet.':/permission/i.test(c)?'Accès refusé : ce mot de passe n’est pas autorisé. Vérifie-le, au caractère près.':'Impossible de joindre le serveur. Vérifie ta connexion.';
- const denied=/permission/i.test(c);NET=null;NETROOM=null;login(msg,denied?lsGet('room'):null);
+function pseudoScreen(first){
+ MODE='pseudo';
+ screen(`<h2>${first?'Bienvenue !':'Ton pseudo'}</h2>${parade()}<p class="small">${first?'Choisis le pseudo que verront tes adversaires.':'C’est le nom que voient tes adversaires.'}</p>
+  <form id="pf" class="box" style="gap:10px"><input class="inp" id="pn" maxlength="14" autocomplete="nickname" value="${esc(NAME||lsGet('name')||'')}" placeholder="Ton pseudo">
+  <p class="err" id="pe"></p><button class="btn go wide" type="submit">C’est parti</button></form>
+  ${first?'':'<button class="btn ghost wide" data-go="lobby">Retour</button>'}`);
 }
-function onRoom(rec){
- ROOMREC=rec;if(MODE!=='net')return;
- if(rec&&rec.s&&(rec.status==='playing'||rec.status==='over')&&isSeat(rec)){
+function pseudoSheet(){
+ sheet(`<h2>Ton pseudo</h2><form id="pf" class="sbtn"><input class="inp" id="pn" maxlength="14" autocomplete="nickname" value="${esc(NAME||lsGet('name')||'')}" placeholder="Ton pseudo">
+  <p class="err" id="pe"></p><button class="btn go wide" type="submit">Enregistrer</button><button class="btn wide ghost" type="button" data-go="close">Annuler</button></form>
+  <p class="note small" style="text-align:center">Il s’applique à tes prochaines parties.</p>`,1);
+}
+async function savePseudo(n){
+ NAME=n;lsSet('name',n);
+ if(AUTH&&NET){await NET.set(`users/${UID}/name`,n);if(PRESON)NET.set('presence/'+UID,{name:n,t:Date.now()}).catch(()=>{})}
+}
+function lobby(msg){
+ MODE='lobby';G=null;closeSheet();if(GUNSUB){GUNSUB();GUNSUB=null}CODE=null;ROOMREC=null;lsSet('code',null);
+ const list=Object.entries(MYGAMES||{}).sort((a,b)=>(b[1].t||0)-(a[1].t||0)).slice(0,6);
+ screen(`<h2>Salon en ligne</h2>${parade()}<p class="small">Connecté en tant que <b>${esc(NAME)}</b></p>
+  <button class="btn go wide" data-go="create">Créer une partie</button>
+  <form id="jf" style="display:flex;gap:8px;width:100%"><input class="inp code-in" id="jc" placeholder="Code reçu" maxlength="7" autocapitalize="characters" autocomplete="off" spellcheck="false" aria-label="Code de la partie" style="flex:1;min-width:0"><button class="btn" type="submit">Rejoindre</button></form>
+  ${list.length?`<p class="small" style="text-align:left;margin-top:4px">Tes parties</p>${list.map(([c,v])=>`<button class="btn wide ghost" data-go="open" data-c="${esc(c)}"><span style="flex:1;text-align:left">${v.opp?'Contre '+esc(v.opp):'En attente d’un adversaire'}</span><small>${esc(fmtCode(c))}</small></button>`).join('')}`:''}
+  <button class="btn ghost wide" data-go="pseudo">Changer de pseudo</button>
+  <button class="btn ghost wide" data-go="ai">Jouer contre l’ordinateur</button>
+  <button class="btn ghost wide" data-go="logout">Se déconnecter</button>`);
+ if(msg)toast(msg);
+}
+function openGame(code,join){
+ if(GUNSUB)GUNSUB();CODE=code;WANTJOIN=!!join;lsSet('code',code);MODE='net';G=null;closeSheet();screen(spin('Ouverture de la partie…'));
+ GUNSUB=NET.watch('games/'+code,rec=>onGame(code,rec),netErr);
+}
+function onGame(code,rec){
+ if(code!==CODE||MODE!=='net')return;ROOMREC=rec;
+ if(!rec){NET.set(`users/${UID}/games/${code}`,null).catch(()=>{});return lobby(WANTJOIN?'Aucune partie avec ce code.':'Cette partie n’existe plus.')}
+ if(WANTJOIN){WANTJOIN=false;
+  if(rec.status==='waiting'&&rec.host.uid!==UID){join();screen(spin(`On rejoint la partie de ${esc(rec.host.name)}…`));return}
+  if(!isSeat(rec)&&!(rec.status==='waiting'&&rec.host.uid===UID))return lobby('Cette partie est déjà complète.')}
+ if(rec.s&&(rec.status==='playing'||rec.status==='over')&&isSeat(rec)){
   const g=JSON.parse(rec.s);ME=rec.seats.p0===UID?'p0':'p1';AI=null;
+  const opp=ME==='p0'?rec.guest?.name:rec.host?.name;if(opp&&MYGAMES[code]?.opp!==opp)NET.set(`users/${UID}/games/${code}`,{t:Date.now(),opp}).catch(()=>{});
   if(KEY!==rec.id){KEY=rec.id;LASTFX=g.fx?g.fx.n:0;ENDFOR=g.phase==='over'?KEY:null;closeSheet();screen('')}
   const wasOver=G&&G.phase==='over';G=g;if(!wasOver||g.phase!=='over')screen('');
   render();if(SHEET)openCard(SHEET.k,SHEET.u);return;
  }
- if(INVITE){const id=INVITE;INVITE=null;
-  if(rec&&rec.status==='waiting'&&rec.id===id&&rec.host.uid!==UID){join();screen(`<div class="wait"><i class="spin"></i>On rejoint la partie de ${esc(rec.host.name)}…</div>`);return}
-  if(!(rec&&rec.id===id&&isSeat(rec)))toast('Cette invitation n’est plus valable : demande un nouveau lien.')}
  G=null;closeSheet();
- const opOnline=u=>PRES[u]?'<i class="on-ind ok"></i>':'<i class="on-ind"></i>';
- let b;
- if(!rec||!rec.status)b=`<p>Aucune partie dans le salon.</p><button class="btn go wide" data-go="create">Créer une partie</button>`;
- else if(rec.status==='waiting')b=rec.host.uid===UID?`<div class="wait"><i class="spin"></i>En attente de ton ami…</div><button class="btn go wide" data-go="invite">Inviter mon ami</button><p class="small">Envoie-lui le lien (WhatsApp, SMS…) : il touche le lien et arrive directement dans ta partie. Ce lien donne accès à ton salon, ne l’envoie qu’à lui.</p><button class="btn ghost wide" data-go="cancel">Annuler</button>`
-  :`<p>${opOnline(rec.host.uid)} <b>${esc(rec.host.name)}</b> t’attend !</p><button class="btn go wide" data-go="join">Rejoindre la partie</button>`;
- else b=`<p>Une partie est en cours entre <b>${esc(rec.host?.name)}</b> et <b>${esc(rec.guest?.name)}</b>.</p><button class="btn wide" data-go="create">Lancer une nouvelle partie à la place</button>`;
- screen(`<h2>Salon en ligne</h2>${parade()}<p class="small">Connecté en tant que <b>${esc(NAME)}</b></p>${b}
-  <button class="btn ghost wide" data-go="ai">Jouer contre l’ordinateur</button><button class="btn ghost wide" data-go="relog">Changer de prénom ou de mot de passe</button>`);
+ if(rec.status==='waiting'&&rec.host.uid===UID)return screen(`<h2>Partie créée</h2><p>Donne ce code à ton ami :</p><div class="code">${fmtCode(code)}</div>
+  <button class="btn go wide" data-go="invite">Partager le lien</button><button class="btn wide" data-go="copycode">Copier le code</button>
+  ${spin('En attente de ton ami…')}<p class="small">Il touche le lien, ou tape le code dans « Salon en ligne ». Il lui faut un compte.</p>
+  <button class="btn ghost wide" data-go="cancel">Annuler la partie</button><button class="btn ghost wide" data-go="lobby">Retour au salon</button>`);
+ if(rec.status==='waiting')return screen(`<h2>Invitation</h2>${parade()}<p><b>${esc(rec.host.name)}</b> t’attend ! (code ${fmtCode(code)})</p><button class="btn go wide" data-go="join">Rejoindre la partie</button><button class="btn ghost wide" data-go="lobby">Retour au salon</button>`);
+ lobby('Cette partie est déjà complète.');
 }
-function netDo(fn,fail){if(PENDING)return;PENDING=true;NET.tx(fn).then(ok=>{PENDING=false;if(!ok&&fail)toast(fail)}).catch(e=>{PENDING=false;netErr(e)})}
-const me=()=>({uid:UID,name:NAME});
+function netErr(e){
+ const c=String(e&&(e.code||e.message||e));
+ if(!WANT)return;
+ if(c==='noload')return screen(`<h2>En ligne</h2><p>Le jeu en ligne ne peut pas se connecter depuis cette page. Ouvre Bestiolet depuis <b>ledave.github.io/bestiolet</b>.</p><button class="btn go wide" data-go="ai">Jouer contre l’ordinateur</button><button class="btn ghost wide" data-go="home">Retour</button>`);
+ if(/permission/i.test(c)&&AUTH)return screen(`<h2>Compte pas encore autorisé</h2><p>Ton compte existe, mais l’organisateur doit encore l’ajouter à la liste des joueurs.</p><p class="small">Envoie-lui cet identifiant :</p>
+  <input class="inp" id="uidv" readonly value="${esc(UID)}" style="font:13px monospace;text-align:center"><button class="btn wide" data-go="copyuid">Copier l’identifiant</button>
+  <button class="btn go wide" data-go="online">Réessayer</button><button class="btn ghost wide" data-go="logout">Se déconnecter</button>`);
+ screen(`<h2>Oups</h2><p>Impossible de joindre le serveur. Vérifie ta connexion.</p><button class="btn go wide" data-go="online">Réessayer</button><button class="btn ghost wide" data-go="home">Retour</button>`);
+}
+function netDo(path,fn,fail,ok){if(PENDING)return;PENDING=true;NET.tx(path,fn).then(r=>{PENDING=false;if(r&&ok)ok();if(!r&&fail)toast(fail)}).catch(e=>{PENDING=false;netErr(e)})}
+async function create(){
+ if(PENDING)return;PENDING=true;
+ try{for(let i=0;i<6;i++){const code=newCode();
+   if(await NET.tx('games/'+code,cur=>cur?undefined:{id:rid(),status:'waiting',host:me(),ver:1,t:Date.now()})){
+    await NET.set(`users/${UID}/games/${code}`,{t:Date.now()});PENDING=false;return openGame(code)}}
+  toast('Impossible de créer la partie, réessaie.')}catch(e){netErr(e)}
+ PENDING=false;
+}
+function join(){
+ const code=CODE;let host='';
+ netDo('games/'+code,cur=>{if(!cur||cur.status!=='waiting'||cur.host.uid===UID)return;host=cur.host.name;const first=Math.random()<.5?'p0':'p1';
+  return {...cur,id:rid(),status:'playing',guest:me(),seats:{p0:cur.host.uid,p1:UID},s:JSON.stringify(newState('net',[cur.host.name,NAME],first)),ver:(cur.ver||0)+1,t:Date.now()}},
+  'La partie n’est plus disponible.',()=>NET.set(`users/${UID}/games/${code}`,{t:Date.now(),opp:host}).catch(()=>{}));
+}
+function cancelGame(){const code=CODE;netDo('games/'+code,cur=>cur&&cur.status==='waiting'&&cur.host.uid===UID?null:undefined,null,()=>{NET.set(`users/${UID}/games/${code}`,null).catch(()=>{});lobby()})}
 async function invite(){
- if(!ROOMREC||ROOMREC.status!=='waiting')return;
+ if(!CODE)return;
  const base=/github\.io$/.test(location.hostname)?location.origin+location.pathname:'https://ledave.github.io/bestiolet/';
- const url=base+'#i='+lsGet('room')+'.'+ROOMREC.id,text=`${NAME} te défie à Bestiolet ! Touche le lien pour rejoindre la partie :`;
+ const url=base+'#c='+CODE,text=`${NAME} te défie à Bestiolet ! Code de la partie : ${fmtCode(CODE)}`;
  try{if(navigator.share){await navigator.share({title:'Bestiolet',text,url});return}}catch(e){if(e&&e.name==='AbortError')return}
- try{await navigator.clipboard.writeText(url);toast('Lien copié : colle-le dans un message à ton ami.')}
- catch(e){sheet(`<h2>Lien d’invitation</h2><p class="txt" style="text-align:center">Copie ce lien et envoie-le à ton ami.</p><input class="inp" readonly value="${esc(url)}" style="width:min(100%,520px);font:12px monospace" onfocus="this.select()"><div class="sbtn"><button class="btn wide ghost" data-go="close">Fermer</button></div>`,1)}
+ copyText(url,'Lien copié : colle-le dans un message à ton ami.');
 }
-function create(){netDo(cur=>{if(cur&&cur.status==='waiting'&&cur.host.uid!==UID)return;return {id:rid(),status:'waiting',host:me(),ver:1,t:Date.now()}})}
-function join(){netDo(cur=>{if(!cur||cur.status!=='waiting'||cur.host.uid===UID)return;const first=Math.random()<.5?'p0':'p1';
- return {...cur,id:rid(),status:'playing',guest:me(),seats:{p0:cur.host.uid,p1:UID},s:JSON.stringify(newState('net',[cur.host.name,NAME],first)),ver:(cur.ver||0)+1,t:Date.now()}},'La partie n’est plus disponible.')}
+function copyText(v,msg){(navigator.clipboard?navigator.clipboard.writeText(v):Promise.reject()).then(()=>toast(msg),()=>sheet(`<h2>À copier</h2><input class="inp" readonly value="${esc(v)}" style="width:min(100%,520px);font:13px monospace" onfocus="this.select()"><div class="sbtn"><button class="btn wide ghost" data-go="close">Fermer</button></div>`,1))}
 function rematch(){
  if(MODE!=='net')return startAI();
- const id=ROOMREC&&ROOMREC.id;screen(`<div class="wait"><i class="spin"></i>Revanche…</div>`,1);
- netDo(cur=>{if(!cur||cur.id!==id||cur.status!=='over'||!isSeat(cur))return;const og=JSON.parse(cur.s);
+ const id=ROOMREC&&ROOMREC.id;screen(spin('Revanche…'),1);
+ netDo('games/'+CODE,cur=>{if(!cur||cur.id!==id||cur.status!=='over'||!isSeat(cur))return;const og=JSON.parse(cur.s);
   return {...cur,id:rid(),status:'playing',s:JSON.stringify(newState('net',[og.P.p0.name,og.P.p1.name],oth(og.first))),ver:(cur.ver||0)+1,t:Date.now()}});
 }
+function logout(){WANT=true;lsSet('code',null);if(GUNSUB){GUNSUB();GUNSUB=null}if(MGUNSUB){MGUNSUB();MGUNSUB=null}MYGAMES={};CODE=null;G=null;if(NET)NET.signOut().catch(()=>{});login()}
 
 /* ================= événements ================= */
 document.addEventListener('submit',async e=>{
- if(e.target.id!=='lf')return;e.preventDefault();
- const n=$('#ln').value.trim(),pf=$('#lp');
- if(!n)return $('#le').textContent='Indique ton prénom.';
- if(!pf){NAME=n;lsSet('name',n);return connect()}
- const pw=pf.value;
- if(pw.trim().length<8)return $('#le').textContent='Le mot de passe fait au moins 8 caractères.';
- if(!window.crypto||!crypto.subtle)return $('#le').textContent='Ce navigateur ne permet pas le jeu en ligne ici.';
- NAME=n;lsSet('name',n);lsSet('room',await roomOf(pw));connect();
+ const id=e.target.id;if(!['lf','pf','jf'].includes(id))return;e.preventDefault();
+ if(id==='lf'){
+  const em=$('#le_').value.trim(),pw=$('#lp').value;
+  if(!em||!pw)return $('#le').textContent='Indique ton e-mail et ton mot de passe.';
+  lsSet('email',em);$('#le').textContent='';screen(spin('Connexion…'));
+  try{await NET.signIn(em,pw)}catch(er){const c=String(er&&er.code||'');
+   login(/too-many/.test(c)?'Trop d’essais : attends quelques minutes.':/network/.test(c)?'Pas de connexion internet.':'E-mail ou mot de passe incorrect.')}
+ }else if(id==='pf'){
+  const n=$('#pn').value.trim().slice(0,14);if(!n)return $('#pe').textContent='Choisis un pseudo.';
+  try{await savePseudo(n)}catch(er){return $('#pe').textContent='Impossible d’enregistrer, réessaie.'}
+  if(MODE==='pseudo'){closeSheet();return enter()}
+  closeSheet();toast('Pseudo enregistré : '+n);if(G)render();
+ }else if(id==='jf'){
+  const c=normCode($('#jc').value);if(c.length!==6)return toast('Le code fait 6 caractères, par exemple LOUP-7K.');
+  openGame(c,true);
+ }
 });
 document.addEventListener('click',e=>{
  if(lpShown){lpShown=false;return}
@@ -809,25 +876,29 @@ document.addEventListener('click',e=>{
  if(go==='close')closeSheet();
  else if(go==='menu')menu();
  else if(go==='invite')invite();
- else if(go==='copyhash'){const f=$('#lh');f.select();(navigator.clipboard?navigator.clipboard.writeText(f.value):Promise.reject()).then(()=>{$('#lhc').textContent='Copiée !'},()=>{$('#lhc').textContent='Sélectionnée : copie-la à la main.'})}
+ else if(go==='copycode')copyText(fmtCode(CODE||''),'Code copié !');
+ else if(go==='copyuid')copyText(UID||'','Identifiant copié !');
+ else if(go==='open')openGame(t.dataset.c);
+ else if(go==='lobby'){if(AUTH)lobby();else online()}
+ else if(go==='pseudo'){if(MODE==='lobby'&&AUTH)pseudoScreen(false);else pseudoSheet()}
+ else if(go==='logout'){closeSheet();logout()}
  else if(go==='retreat'){if(G)retreatPick()}
  else if(go==='ai')startAI();
  else if(go==='online')online();
  else if(go==='home')home();
  else if(go==='rules')sheet(RULES+'<div class="sbtn"><button class="btn wide ghost" data-go="close">Fermer</button></div>',1);
  else if(go==='logsheet')sheet(`<h2>Journal</h2><ul class="loglist">${G?logHTML(G.log):''}</ul><div class="sbtn"><button class="btn wide ghost" data-go="close">Fermer</button></div>`,1);
- else if(go==='relog'){closeSheet();lsSet('room','');if(NET){location.reload();return}online()}
  else if(go==='create')create();
  else if(go==='join')join();
- else if(go==='cancel')netDo(cur=>cur&&cur.status==='waiting'&&cur.host.uid===UID?null:undefined);
+ else if(go==='cancel')cancelGame();
  else if(go==='rematch')rematch();
  else if(go==='board')screen('');
 });
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet()});
 NAME=lsGet('name')||'';
 home();
-{const m=/^#i=([0-9a-f]{64})\.([a-z0-9]+)$/.exec(location.hash);
- if(m){lsSet('room',m[1]);INVITE=m[2];try{history.replaceState(null,'',location.pathname)}catch(e){}online()}}
+{const m=/^#c=([A-Za-z0-9-]{6,7})$/.exec(location.hash);
+ if(m){INVITE=normCode(m[1]);try{history.replaceState(null,'',location.pathname)}catch(e){}if(INVITE.length===6)online();else INVITE=null}}
 if('serviceWorker' in navigator&&/^https:|^http:\/\/localhost/.test(location.href)&&window.top===window)navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
 </script>

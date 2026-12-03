@@ -1,0 +1,27 @@
+{
+  "rules": {
+    "members": {
+      ".read": false,
+      ".write": false
+    },
+    "users": {
+      "$uid": {
+        ".read": "auth != null && root.child('members').child(auth.uid).val() === true",
+        ".write": "auth != null && auth.uid === $uid && root.child('members').child(auth.uid).val() === true"
+      }
+    },
+    "games": {
+      "$code": {
+        ".read": "auth != null && root.child('members').child(auth.uid).val() === true",
+        ".write": "auth != null && root.child('members').child(auth.uid).val() === true",
+        ".validate": "$code.length === 6"
+      }
+    },
+    "presence": {
+      ".read": "auth != null && root.child('members').child(auth.uid).val() === true",
+      "$uid": {
+        ".write": "auth != null && auth.uid === $uid && root.child('members').child(auth.uid).val() === true"
+      }
+    }
+  }
+}

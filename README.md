@@ -10,6 +10,9 @@ Jouer : https://ledave.github.io/bestiolet/
 
 ## En ligne
 
-Le jeu en ligne utilise la même base Firebase et le même mot de passe que [Triolet](https://github.com/LeDave/triolet).
-Les données vont dans `rooms/<empreinte du mot de passe>/bestiolet/`, à côté de celles de Triolet, sans les toucher.
-Un téléphone déjà connecté à Triolet retrouve automatiquement le prénom et le mot de passe.
+Projet Firebase dédié (`bestiolet-8f86e`) : comptes e-mail/mot de passe créés par l'organisateur, et parties à code (façon Among Us).
+
+- Seuls les comptes listés dans `members` (Realtime Database) peuvent jouer. Règles : `database.rules.json`.
+- Ajouter un joueur : Authentication → Users → Add user, puis dans Realtime Database → Données, ajouter `members/<UID du joueur> : true`.
+- Retirer un joueur : désactiver son compte (Authentication → Users), ou supprimer sa ligne dans `members`.
+- Une partie : « Créer une partie » donne un code (ex. `LOUP-7K`) et un lien `…/bestiolet/#c=LOUP7K` à partager.
