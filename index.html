@@ -65,7 +65,7 @@ button.at{background:#e8542c;box-shadow:0 2px 0 #7a1e0a;cursor:pointer;touch-act
 .slot{width:var(--bw);height:calc(var(--bw)*1.25);border-radius:calc(var(--bw)*.09);border:2px dashed #ffffff30;flex:none}
 .slot.big{width:var(--aw);height:calc(var(--aw)*1.25);border-radius:calc(var(--aw)*.09)}
 .me .slot{border-color:#5a3a1440}
-.actions{display:flex;gap:6px;justify-content:center;flex-wrap:nowrap;padding:8px;min-height:60px;align-items:center;background:#0d0820;border-top:1px solid #ffffff14}
+.actions{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;padding:8px;min-height:60px;align-items:center;background:#0d0820;border-top:1px solid #ffffff14}
 .hand{container-type:size;display:flex;gap:7px;overflow-x:auto;overflow-y:hidden;padding:10px 12px 8px;background:#0d0820;align-items:flex-start;scroll-snap-type:x proximity;scrollbar-width:none}
 .hand>*{scroll-snap-align:start}
 .hand .empty{color:var(--mut);font-size:13px;align-self:center}
@@ -233,6 +233,8 @@ button.at .selfd.pos{background:#0e3a20;color:#fff}
 .rage{display:inline-block;width:34px;height:7px;border-radius:4px;background:#ffffff22;overflow:hidden;vertical-align:middle;box-shadow:inset 0 0 0 1px #ff6a4a80}
 .rage i{display:block;height:100%;background:linear-gradient(90deg,#ff9a3a,#e8302a)}
 .rage.full{box-shadow:0 0 8px #ff4a2a,inset 0 0 0 1px #ffb0a0;animation:venp 1s infinite}.rage.used{opacity:.35}
+.btn.ven-b{background:#5a1018;box-shadow:0 3px 0 #2a0408,inset 0 0 0 2px #e8302a;flex-direction:column;gap:0;line-height:1.1;padding:6px 10px}
+.btn.ven-b.on{background:linear-gradient(#ff8a6a,#e8302a);box-shadow:0 3px 0 #5a0a0a,0 0 16px #ff4a2a,inset 0 0 0 2px #fff}
 .btn.rage-b{background:linear-gradient(#ff6a3a,#c8141e);box-shadow:0 3px 0 #5a0a0a,0 0 14px #ff4a2a;animation:rglow 1s ease-in-out infinite;flex-direction:column;gap:0;line-height:1.1;padding:6px 10px}
 @keyframes rglow{50%{box-shadow:0 3px 0 #5a0a0a,0 0 26px #ff7a3a,0 0 0 2px #ffd0a0}}
 .trapc{all:unset;box-sizing:border-box;cursor:pointer;flex:none;position:relative;width:calc(var(--bw)*.62);height:calc(var(--bw)*.82);border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;background:repeating-linear-gradient(45deg,#6b3fb0 0 6px,#5a2fa0 6px 12px);border:2px solid #d4c4ff;box-shadow:0 4px 10px #0008;color:#fff}
@@ -265,7 +267,21 @@ button.at .selfd.pos{background:#0e3a20;color:#fff}
 .hx-stars i{position:absolute;left:50%;top:50%;width:26px;height:26px;margin:-13px}
 .hx-stars i:nth-child(1){transform:rotate(0) translateX(min(22vw,95px))}.hx-stars i:nth-child(2){transform:rotate(120deg) translateX(min(22vw,95px))}.hx-stars i:nth-child(3){transform:rotate(240deg) translateX(min(22vw,95px))}
 .hx-stars svg{width:100%;height:100%;display:block;transform:scaleY(2.6)}
-.hx-coin{position:absolute;inset:-14px;z-index:7;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;border-radius:20px;background:radial-gradient(circle,#0b0620f0 45%,#0b062000 78%);perspective:700px;animation:cfade .3s calc(var(--o) - .3s) forwards}
+.hx-coin{position:absolute;inset:-14px;z-index:7;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;border-radius:20px;background:radial-gradient(circle,#0b0620f0 45%,#0b062000 78%);perspective:700px;animation:cfade .3s calc(var(--c) - .3s) forwards}
+.hx-coin2{display:flex;flex-direction:column;align-items:center;gap:8px;perspective:700px}
+.hx-coin2 .coin{opacity:0;animation-name:toss2}
+@keyframes toss2{0%{opacity:1;transform:translateY(40px) rotateY(0) scale(.5)}45%{opacity:1;transform:translateY(-50px) rotateY(calc(var(--rot) * .6)) scale(1)}86%{opacity:1;transform:translateY(0) rotateY(var(--rot)) scale(.9)}100%{opacity:1;transform:translateY(0) rotateY(var(--rot)) scale(.9)}}
+.hx-pop,.hx-trapov{position:absolute;inset:-14px;z-index:8;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;border-radius:20px;text-align:center;animation:appear .25s forwards;opacity:0}
+.hx-pop.out,.hx-trapov.out{animation:cfade .3s forwards;opacity:1}
+.hx-pop.ven{background:radial-gradient(circle,#5a0a14f2 40%,#5a0a1400 78%);font:400 clamp(36px,11vw,54px)/1 'Lilita One',sans-serif;color:#fff;-webkit-text-stroke:.06em #5a0a0a;paint-order:stroke}
+.hx-pop.ven small{display:block;font-size:.45em;color:#ffd0c0;margin-top:6px}
+.hx-trapov{background:radial-gradient(circle,#24104ef5 45%,#24104e00 80%)}
+.hx-trapov b{font:400 28px/1.1 'Lilita One',sans-serif;color:#e8dcff}
+.hx-trapov small{font-weight:800;font-size:14px;color:#c8b8f0}
+.tflip{width:96px;height:96px;border-radius:14px;background:linear-gradient(160deg,#eef4ff,#8a6ae0);border:3px solid #fff;box-shadow:0 8px 20px #000a;animation:tflip .6s cubic-bezier(.3,1.4,.5,1)}
+.tflip .ta{position:static;display:block;width:100%;height:100%;inset:auto;border:0;background:none}
+@keyframes tflip{0%{transform:perspective(500px) rotateY(180deg) scale(.6)}100%{transform:none}}
+.hx-more{width:100%}
 .coin{width:88px;height:88px;position:relative;transform-style:preserve-3d;animation:toss 1.1s cubic-bezier(.3,.6,.4,1) forwards}
 .coin i{position:absolute;inset:0;border-radius:50%;display:grid;place-items:center;backface-visibility:hidden;-webkit-backface-visibility:hidden;background:radial-gradient(circle at 35% 30%,#fff6b0,#f0b400 55%,#9a6a00);box-shadow:inset 0 0 0 5px #c88a00,inset 0 0 0 8px #ffe680,0 6px 14px #0008}
 .coin .cb{transform:rotateY(180deg);background:radial-gradient(circle at 35% 30%,#ffffff,#c4c8d8 55%,#6a6e80);box-shadow:inset 0 0 0 5px #8a8ea0,inset 0 0 0 8px #ffffff,0 6px 14px #0008}
@@ -284,7 +300,8 @@ button.at .selfd.pos{background:#0e3a20;color:#fff}
 .t-weak{background:#e8542c}.t-coin{background:#ffd84a;color:#2a1a00}.t-coin.off{background:#ffffff30}
 .hx-bar{width:100%;height:18px;border-radius:10px;background:#ffffff1c;overflow:hidden;box-shadow:inset 0 0 0 2px #0006}
 .hx-bar i{display:block;height:100%;transition:width .95s cubic-bezier(.25,.7,.3,1),background .95s}
-.hx-bench{width:100%;display:flex;flex-direction:column;align-items:center;gap:6px;opacity:0;animation:appear .3s calc(var(--o,0ms) + 1.2s) forwards}
+.hx-bench{width:100%;display:flex;flex-direction:column;align-items:center;gap:6px;opacity:0;animation:appear .3s forwards}
+.hx-bench.mir p{color:#e8dcff}
 .hx-bench p{margin:0;font-weight:800;font-size:14px;color:var(--mut)}
 .hb-row{display:flex;gap:12px;justify-content:center}
 .hb{position:relative;--bw:min(17vw,9vh,74px);display:flex;flex-direction:column;align-items:center;gap:5px}
@@ -297,7 +314,7 @@ button.at .selfd.pos{background:#0e3a20;color:#fff}
 .hx-bench.go .hb.dead .hb-ko{animation:kopop .45s .7s cubic-bezier(.2,1.7,.4,1) forwards}
 .hx-hp{margin:0;font-weight:800}.hx-hp b{font:400 28px 'Lilita One',sans-serif}
 .hx-skip{margin:0;font-size:12.5px;color:var(--mut)}
-@media(prefers-reduced-motion:reduce){.hx-bench,.hb-d,.hb-ko,.coin,.cres,.hx-next,.hx-burst,.hx-stars,.hx-dmg,.hx-ko,.hx-tags span,.hx-card .tile{animation-duration:.01s!important;animation-delay:0s!important}.hx-bar i{transition:none}}
+@media(prefers-reduced-motion:reduce){.hx-pop,.hx-trapov,.tflip,.hx-coin2 .coin,.hx-bench,.hb-d,.hb-ko,.coin,.cres,.hx-next,.hx-burst,.hx-stars,.hx-dmg,.hx-ko,.hx-tags span,.hx-card .tile{animation-duration:.01s!important;animation-delay:0s!important}.hx-bar i{transition:none}}
 @media(prefers-reduced-motion:reduce){.btn.pulse,.tile.flip,#turn *,#turn *::before,.hit,.dmgf,#ko.show,.sh,.bg{animation:none}.tile{transition:none}}
 </style>
 </head>
@@ -642,7 +659,7 @@ function act(g,s,a){
   if(g.phase!=='promote'||!g.promote.includes(s))return 'Aucun remplaçant à choisir.';
   const b=find(p.bench,a.u);if(!b)return 'Choisis une créature de ton banc.';
   p.bench=p.bench.filter(x=>x!==b);p.active=b;g.promote=g.promote.filter(x=>x!==s);lg(g,`${p.name} envoie ${D(b).name} au combat.`,s);
-  if(g.tw){if(!TW.venBehind||o.ko>p.ko)b.ven=true;ambush(g,s,b)}
+  if(g.tw){if((!TW.venBehind||o.ko>p.ko)&&!p.venT){p.venT=1;lg(g,`${p.name} garde une Vengeance en réserve (+${TW.ven}), à utiliser quand il veut.`,s)}ambush(g,s,b)}
   if(!g.promote.length)startTurn(g,g.next);return true;
  }
  if(g.phase!=='play'||g.turn!==s)return 'Ce n’est pas ton tour.';
@@ -654,6 +671,7 @@ function act(g,s,a){
   snap();const from=D(t).name;t.id=c.id;t.ev=g.tn;p.hand=p.hand.filter(x=>x!==c);
   fxs(g,{[t.u]:'ÉVOLUTION'});lg(g,`${from} évolue en ${D(t).name} !`,s);return true;
  }
+ if(a.t==='ven'){if(!g.tw||!p.venT)return 'Tu n’as pas de Vengeance en réserve.';snap();p.venArm=!p.venArm;return true}
  if(a.t==='energy'){
   if(g.eUsed)return 'Une seule énergie par tour.';
   const t=a.u&&a.u!==ac.u?find(p.bench,a.u):ac;if(!t)return 'Créature introuvable.';
@@ -676,7 +694,7 @@ function act(g,s,a){
  if(a.t==='retreat'){
   const b=find(p.bench,a.u);if(!b)return 'Choisis une créature de ton banc.';
   if(g.rUsed)return 'Une seule retraite par tour.';if(ac.en<da.retreat)return `Il faut ${da.retreat} énergie sur ${da.name} pour battre en retraite.`;
-  snap();ac.en-=da.retreat;ac.ven=false;p.bench[p.bench.indexOf(b)]=ac;p.active=b;g.rUsed=true;lg(g,`${da.name} bat en retraite, ${D(b).name} entre en jeu.`,s);ambush(g,s,b);return true;
+  snap();ac.en-=da.retreat;p.bench[p.bench.indexOf(b)]=ac;p.active=b;g.rUsed=true;lg(g,`${da.name} bat en retraite, ${D(b).name} entre en jeu.`,s);ambush(g,s,b);return true;
  }
  if(a.t==='atk'||a.t==='ult'){
   const ult=a.t==='ult';let k;
@@ -686,10 +704,9 @@ function act(g,s,a){
   if(ult)p.ult=true;
   else{
    if(k.fx==='coin'){const h=Math.random()<.5;coin=h?'face':'pile';m+=h?` — face, +${k.v} !`:' — pile…';if(h)dmg+=k.v}
-   if(ac.ven&&dmg>0){ven=TW.ven;dmg+=ven;m+=` Vengeance +${ven} !`}
+   if(p.venArm&&p.venT&&dmg>0){ven=TW.ven;dmg+=ven;p.venT=0;p.venArm=false;m+=` Vengeance +${ven} !`}
    if(dmg>0&&WEAK[dd.el]===da.el){dmg*=2;weak=true;m+=' Super efficace !'}
   }
-  ac.ven=false;
   // pièges de l'adversaire (le coup de rage passe au travers)
   if(!ult&&o.trap&&(o.trap.id==='esquive'||o.trap.id==='miroir')){trap={id:o.trap.id};o.trap=null;
    if(trap.id==='esquive'){trap.ok=Math.random()<.5;m+=trap.ok?` Piège Esquive : ${dd.name} esquive l’attaque !`:' Piège Esquive : raté !'}}
@@ -701,7 +718,7 @@ function act(g,s,a){
    if(k.fx==='splash'&&o.bench.length){spl=o.bench.map(b=>{const mx=D(b).hp,h0=Math.max(0,mx-b.dmg);b.dmg+=k.v;fm[b.u]='-'+k.v;return {id:b.id,hp0:h0,hp1:Math.max(0,mx-b.dmg),max:mx}});m+=` ${k.v} à chaque créature du banc.`}
    if(k.fx==='recoil'){ac.dmg+=k.v;fm[ac.u]='-'+k.v;m+=` Se blesse de ${k.v}.`}
    if(k.fx==='draw'){draw(p,k.v);m+=' Pioche 1 carte.'}
-   if(trap&&trap.id==='miroir'){const r=Math.floor(dmg/20)*10;trap.r=r;if(r){ac.dmg+=r;fm[ac.u]='-'+r;m+=` Piège Miroir : ${da.name} prend ${r} en retour !`}}
+   if(trap&&trap.id==='miroir'){const r=Math.floor(dmg/20)*10;trap.r=r;trap.am=da.hp;trap.a0=Math.max(0,da.hp-ac.dmg);trap.a1=Math.max(0,da.hp-ac.dmg-r);if(r){ac.dmg+=r;fm[ac.u]='-'+r;m+=` Piège Miroir : ${da.name} prend ${r} en retour !`}}
   }
   U[s]=[];fxs(g,fm);g.fx.atk={s,an:k.n,aid:ac.id,did:d.id,hp0,hp1:Math.max(0,dd.hp-d.dmg),max:dd.hp,dmg,weak,coin,cv:k.v,ko:d.dmg>=dd.hp,spl,sv:k.v,ven,trap,ult,dodge};lg(g,m,s);resolveKO(g,s);return true;
  }
@@ -765,6 +782,7 @@ const waitReplay=async()=>{while(RP&&!SIM)await wait(150)};
 // banc d'essai (adresse …#sim) : l'ordinateur joue contre lui-même en accéléré, pour vérifier les niveaux
 if(location.hash==='#sim')window.__play=a=>playAttack(a);
 if(location.hash==='#sim')window.__tw=o=>Object.assign(TW,o);
+if(location.hash==='#sim')window.__st=f=>{f(G,ME);render()};
 if(location.hash==='#sim')window.__sim=async(lvA,lvB,n,evo,tw)=>{
  SIM=true;const w={A:0,B:0,draw:0,stuck:0,down2:0,comeback:0,turns:0,fk:0,fkwin:0,ult:0,ultko:0};
  for(let i=0;i<n;i++){
@@ -834,6 +852,12 @@ async function aiTurn(g){
   if(!await step({t:'energy',u:t.u}))return;}
  // 7. attaque
  const a=p.active,da=D(a),foe=o.active;
+ // vengeance gardée en réserve : l'ordinateur la garde pour un coup qui fait K.O.
+ if(g.tw&&p.venT&&!p.venArm){
+  const w=WEAK[D(foe).el]===da.el?2:1,aff=da.atk.filter(k=>a.en>=k.c&&k.d>0);
+  const use=lv==='easy'?aff.length>0:aff.some(k=>sureOf(a,k,foe)<hpLeft(foe)&&sureOf(a,k,foe)+TW.ven*w>=hpLeft(foe));
+  if(use&&!await step({t:'ven'}))return;
+ }
  const ok=da.atk.map((k,i)=>({k,i})).filter(x=>a.en>=x.k.c);
  // coup de rage (option retournements)
  if(canUlt(g,s)){
@@ -866,7 +890,7 @@ function tile(c,o={}){
  const d=D(c),tap=o.attrs?' '+o.attrs:o.k?` data-tap="${o.k}" data-u="${c.u}"`:'',cls='tile'+(o.big?' big':'')+(o.hand?' hand':'')+(o.cls||'');
  if(c.t==='i')return `<button class="${cls} item"${tap} aria-label="${d.name}, objet"><span class="ta">${art(c.id)}</span><span class="b-tag">${d.trap?'Piège':'Objet'}</span><span class="rib">${d.name}</span></button>`;
  const e=EL[d.el],hpL=Math.max(0,d.hp-(c.dmg||0));
- return `<button class="${cls}" style="--c:${e.c};--l:${e.l}"${tap} aria-label="${d.name}, ${hpL} PV${o.inst?', '+c.en+' énergie':''}"><span class="ta">${art(c.id)}</span><span class="b-el">${ico(d.el)}</span>${o.inst&&!o.noen?`<span class="b-en${c.en?'':' z'}"><b>${c.en}</b></span>`:''}${d.stage?'<span class="b-evo">ÉVO</span>':''}${o.inst&&c.ven?`<span class="b-ven" title="Vengeance : +${TW.ven} à sa prochaine attaque">+${TW.ven}</span>`:''}<span class="b-wk" title="Faiblesse : ${EL[WEAK[d.el]].n}">${ico(WEAK[d.el])}</span><span class="b-hp${o.inst&&c.dmg?' hurt':''}">${DROP}<b>${hpL}</b></span>${o.big||o.hand?`<span class="rib">${d.name}</span>`:''}</button>`;
+ return `<button class="${cls}" style="--c:${e.c};--l:${e.l}"${tap} aria-label="${d.name}, ${hpL} PV${o.inst?', '+c.en+' énergie':''}"><span class="ta">${art(c.id)}</span><span class="b-el">${ico(d.el)}</span>${o.inst&&!o.noen?`<span class="b-en${c.en?'':' z'}"><b>${c.en}</b></span>`:''}${d.stage?'<span class="b-evo">ÉVO</span>':''}<span class="b-wk" title="Faiblesse : ${EL[WEAK[d.el]].n}">${ico(WEAK[d.el])}</span><span class="b-hp${o.inst&&c.dmg?' hurt':''}">${DROP}<b>${hpL}</b></span>${o.big||o.hand?`<span class="rib">${d.name}</span>`:''}</button>`;
 }
 const MDROP='<svg viewBox="0 0 40 46" aria-hidden="true"><path d="M20 2C27 13 37 21 37 30A17 16 0 0 1 3 30C3 21 13 13 20 2Z" fill="currentColor"/></svg>';
 // ce que l'attaque fait à la créature elle-même : rouge si elle perd des PV, vert si elle se soigne
@@ -880,7 +904,7 @@ function panel(c,k,mine){
   <div class="php"><span class="hpb"><i style="width:${r*100}%;background:${hcol(r)}"></i></span><span>${hpL} / ${d.hp} PV</span></div>
   <div class="pat">${d.atk.map((a,i)=>{const ok=c.en>=a.c,inner=`<span class="ens">${pips(a.c)}</span><span class="an">${a.n}${a.fx?`<em>${FX[a.fx](a.v)}</em>`:''}</span>${selfB(a,d)}<b>${a.d}${wk?'<small>×2</small>':''}</b>`;
    return my&&ok?`<button class="at" data-do="atk" data-i="${i}" aria-label="Attaquer avec ${a.n}">${inner}</button>`:`<div class="${ok?'':'no'}">${inner}</div>`}).join('')}</div>
-  ${c.ven?`<div class="pven">Vengeance : +${TW.ven} à sa prochaine attaque</div>`:''}
+  ${mine&&G.tw&&G.P[ME].venArm?`<div class="pven">Vengeance prête : +${TW.ven} à ta prochaine attaque</div>`:''}
   <div class="pft"><span>Faiblesse ${ico(WEAK[d.el])} <b class="x2">×2</b></span><span>Retraite ${d.retreat}</span></div></div>`;
 }
 function full(c,inst){
@@ -898,9 +922,9 @@ function full(c,inst){
 const undoB=()=>`<button class="btn ghost undo" data-do="undo" ${G.U&&G.U[ME]&&G.U[ME].length?'':'disabled'} aria-label="Annuler ma dernière action" title="Annuler"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 7H4V2M4.5 7.5A9 9 0 1 1 3.3 14" stroke="currentColor" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></button>`;
 function confirmNoEnergy(a){
  const ac=G.P[ME].active;
- sheet(`<h2>Et ton énergie ?</h2><p class="txt" style="text-align:center">Tu n’as pas encore donné ton énergie ce tour. Elle sera perdue si tu ${a.t==='end'?'finis ton tour':'attaques'} maintenant.</p><div class="sbtn">
+ sheet(`<h2>Et ton énergie ?</h2><p class="txt" style="text-align:center">Tu n’as pas encore donné ton énergie ce tour. ${a.t==='ven'?'Pense à la donner avant d’attaquer avec ta Vengeance.':'Elle sera perdue si tu '+(a.t==='end'?'finis ton tour':'attaques')+' maintenant.'}</p><div class="sbtn">
   <button class="btn wide go" data-do="energy" data-u="${ac.u}">${pips(1)} Donner à ${D(ac).name}</button>
-  <button class="btn wide" data-do="${a.t}"${a.i!=null?` data-i="${a.i}"`:''} data-force="1">${a.t==='end'?'Finir le tour sans':'Attaquer sans'}</button>
+  <button class="btn wide" data-do="${a.t}"${a.i!=null?` data-i="${a.i}"`:''} data-force="1">${a.t==='end'?'Finir le tour sans':a.t==='ven'?'Activer la Vengeance quand même':a.t==='ult'?'Coup de rage sans':'Attaquer sans'}</button>
   <button class="btn wide ghost" data-go="close">Annuler</button></div>`,1);
 }
 const trapChip=(q,mine)=>G.tw&&q.trap?`<button class="trapc${mine?' mine':''}" data-go="trapinfo" data-m="${mine?1:0}" aria-label="${mine?'Ton piège : '+DM[q.trap.id].name:'Piège adverse, caché'}">${mine?`<span class="ta">${art(q.trap.id)}</span>`:'<b>?</b>'}<small>Piège</small></button>`:'';
@@ -932,7 +956,7 @@ function render(){
  else{
   const ac=m.active,da=D(ac),wk=WEAK[D(op.active).el]===da.el;
   h=G.eUsed?'Attaque en touchant une attaque orange.':'À toi : 1 énergie, tes cartes, puis attaque.';
-  acts=(canUlt(G,ME)?`<button class="btn rage-b" data-do="ult" aria-label="Coup de rage, ${TW.ult} dégâts">Rage ! <small>${TW.ult} dégâts</small></button>`:'')+undoB()+`<button class="btn${G.eUsed?'':' pulse'}" data-do="energy" data-u="${ac.u}" ${G.eUsed?'disabled':''}>+1 énergie</button>`
+  acts=(G.tw&&m.venT?`<button class="btn ven-b${m.venArm?' on':''}" data-do="ven" aria-pressed="${m.venArm?'true':'false'}">${m.venArm?'Vengeance prête':'Vengeance'} <small>+${TW.ven}</small></button>`:'')+(canUlt(G,ME)?`<button class="btn rage-b" data-do="ult" aria-label="Coup de rage, ${TW.ult} dégâts">Rage ! <small>${TW.ult} dégâts</small></button>`:'')+undoB()+`<button class="btn${G.eUsed?'':' pulse'}" data-do="energy" data-u="${ac.u}" ${G.eUsed?'disabled':''}>+1 énergie</button>`
    +`<button class="btn" data-go="retreat" ${G.rUsed||!m.bench.length?'disabled':''}>Retraite</button>`
    +`<button class="btn go" data-do="end">Fin du tour</button>`;
  }
@@ -964,29 +988,54 @@ function endReplay(){if(!RP)return;const q=RP.q;RP.tm.forEach(clearTimeout);RP=n
 const STAR='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1l3.2 7 7.6.8-5.7 5.1 1.6 7.5L12 17.6 5.3 21.4l1.6-7.5L1.2 8.8l7.6-.8z" fill="#ffd84a" stroke="#7a4a00" stroke-width="1.5" stroke-linejoin="round"/></svg>';
 function playAttack(a){
  endReplay();
- const C=a.coin?2300:0,S=a.spl&&a.spl.length?900:0,h=$('#hitfx'),dur=(a.ko?3200:2300)+C+S,ownA=G.P[a.s].name,ownD=G.P[oth(a.s)].name;
+ // tout se joue l'un après l'autre : pièce → vengeance → piège → dégâts → K.O. → renvoi du Miroir → banc
+ const tr=a.trap,mir=tr&&tr.id==='miroir'&&tr.r,spl=a.spl&&a.spl.length;
+ const C=a.coin?2300:0,V=a.ven?1100:0,TR=tr?(tr.id==='esquive'?3600:1700):0,D0=C+V+TR;
+ const K=a.ko?1100:0,M=mir?1700:0,S=spl?1700:0,END=D0+1300+K+M+S,dur=END+1000;
+ const h=$('#hitfx'),ownA=G.P[a.s].name,ownD=G.P[oth(a.s)].name,aname=D({id:a.aid}).name,dname=D({id:a.did}).name;
  const c={t:'c',id:a.did,u:0,dmg:a.max-a.hp0,en:0};
- const who=a.ult?`<span class="hx-ult">COUP DE RAGE !</span><br>${a.s===ME?'Ton':''} <b>${D({id:a.aid}).name}</b>${a.s===ME?'':' ('+esc(ownA)+')'} se déchaîne`:a.s===ME?`Ton <b>${D({id:a.aid}).name}</b> lance <b>${a.an}</b>`:`<b>${D({id:a.aid}).name}</b> (${esc(ownA)}) lance <b>${a.an}</b>`;
+ const who=a.ult?`<span class="hx-ult">COUP DE RAGE !</span><br>${a.s===ME?'Ton':''} <b>${aname}</b>${a.s===ME?'':' ('+esc(ownA)+')'} se déchaîne`:a.s===ME?`Ton <b>${aname}</b> lance <b>${a.an}</b>`:`<b>${aname}</b> (${esc(ownA)}) lance <b>${a.an}</b>`;
  const base=(a.weak?a.dmg/2:a.dmg)-(a.coin==='face'?a.cv:0)-(a.ven||0);
- const coin=a.coin?`<div class="hx-coin ${a.coin}"><div class="coin" style="--rot:${a.coin==='face'?1800:1980}deg"><i class="cf">${PAW}</i><i class="cb">${STAR}</i></div><b class="cres">${a.coin==='face'?`FACE !<small>+${a.cv} dégâts en plus</small>`:'PILE…<small>pas de bonus</small>'}</b></div>`:'';
- h.innerHTML=`<div class="hx-box${a.s===ME?'':' foe'}" style="--o:${C}ms"><p class="hx-who">${who}</p>
+ const coinHTML=(face,res,rot,delay='0s')=>`<div class="coin" style="--rot:${rot}deg;animation-delay:${delay}"><i class="cf">${PAW}</i><i class="cb">${STAR}</i></div><b class="cres" style="animation-delay:calc(${delay} + 1.1s)">${res}</b>`;
+ const coin=a.coin?`<div class="hx-coin ${a.coin}">${coinHTML(a.coin==='face',a.coin==='face'?`FACE !<small>+${a.cv} dégâts en plus</small>`:'PILE…<small>pas de bonus</small>',a.coin==='face'?1800:1980)}</div>`:'';
+ h.innerHTML=`<div class="hx-box${a.s===ME?'':' foe'}" style="--o:${D0}ms;--c:${C}ms"><p class="hx-who">${who}</p>
   <div class="hx-card">${coin}<div class="hx-burst"></div>${tile(c,{inst:1,big:1,noen:1})}<div class="hx-stars"><div class="orb"><i>${STAR}</i><i>${STAR}</i><i>${STAR}</i></div></div><div class="hx-dmg">${a.dodge?'Esquivé !':'−'+a.dmg}</div><div class="hx-ko">K.O. !</div></div>
-  <div class="hx-tags">${a.coin==='face'?`<span class="t-coin">Face : ${base} + ${a.cv}</span>`:a.coin==='pile'?'<span class="t-coin off">Pile : pas de bonus</span>':''}${a.ven?`<span class="t-ven">Vengeance +${a.ven}</span>`:''}${a.weak?'<span class="t-weak">Super efficace ×2</span>':''}${a.trap?`<span class="t-trap">${a.trap.id==='esquive'?(a.trap.ok?'Piège Esquive : attaque esquivée !':'Piège Esquive : raté !'):`Piège Miroir : ${D({id:a.aid}).name} prend −${a.trap.r||0}`}</span>`:''}</div>
+  <div class="hx-tags">${a.coin==='face'?`<span class="t-coin">Face : ${base} + ${a.cv}</span>`:a.coin==='pile'?'<span class="t-coin off">Pile : pas de bonus</span>':''}${a.ven?`<span class="t-ven">Vengeance +${a.ven}</span>`:''}${a.weak?'<span class="t-weak">Super efficace ×2</span>':''}${tr&&tr.id==='esquive'?`<span class="t-trap">${tr.ok?'Esquive : attaque annulée':'Esquive ratée'}</span>`:''}</div>
   <div class="hx-bar"><i style="width:${a.hp0/a.max*100}%;background:${hcol(a.hp0/a.max)}"></i></div>
   <p class="hx-hp">${a.s===ME?esc(ownD)+' : ':'Ta bestiole : '}<b>${a.hp0}</b> / ${a.max} PV</p>
-  ${S?`<div class="hx-bench"><p>${a.s===ME?'Et son banc prend aussi':'Et ton banc prend aussi'} ${a.sv} :</p><div class="hb-row">${a.spl.map(b=>`<div class="hb${b.hp1<=0?' dead':''}">${tile({t:'c',id:b.id,u:0,dmg:b.max-b.hp0,en:0},{inst:1,noen:1})}<span class="hb-d">−${a.sv}</span><span class="hb-ko">K.O.</span><span class="hb-bar"><i style="width:${b.hp0/b.max*100}%;background:${hcol(b.hp0/b.max)}"></i></span></div>`).join('')}</div></div>`:''}
-  ${a.ko?`<p class="hx-next">${oth(a.s)===ME?'Choisis une autre bestiole pour continuer':'+1 K.O. pour toi !'}</p>`:''}<p class="hx-skip">Touche pour passer</p></div>`;
+  <div class="hx-more"></div>
+  ${a.ko?`<p class="hx-next" style="animation-delay:${END}ms">${oth(a.s)===ME?'Choisis une autre bestiole pour continuer':'+1 K.O. pour toi !'}</p>`:''}<p class="hx-skip">Touche pour passer</p></div>`;
  h.classList.add('show');
- const tm=[];RP={q:[],tm};REPLAYEND=Date.now()+dur;
- tm.push(setTimeout(()=>{
+ const tm=[],at=(ms,f)=>tm.push(setTimeout(()=>{if(RP&&RP.tm===tm)f()},ms));RP={q:[],tm};REPLAYEND=Date.now()+dur;
+ const card=()=>h.querySelector('.hx-card'),more=()=>h.querySelector('.hx-more');
+ // 2. vengeance
+ if(V)at(C,()=>{const el=document.createElement('div');el.className='hx-pop ven';el.innerHTML=`VENGEANCE !<small>+${a.ven} dégâts</small>`;card().appendChild(el);at(V-250,()=>el.classList.add('out'))});
+ // 3. le piège se retourne
+ if(TR)at(C+V,()=>{
+  const t=DM[tr.id],el=document.createElement('div');el.className='hx-trapov';
+  el.innerHTML=`<div class="tflip"><span class="ta">${art(tr.id)}</span></div><b>PIÈGE ! ${t.name}</b><small>${tr.id==='esquive'?esc(ownD)+' tente d’esquiver…':'Une partie des dégâts va être renvoyée !'}</small>`
+   +(tr.id==='esquive'?`<div class="hx-coin2">${coinHTML(tr.ok,tr.ok?'ESQUIVÉ !<small>l’attaque est annulée</small>':'RATÉ !<small>l’attaque passe</small>',tr.ok?1800:1980,'1.2s')}</div>`:'');
+  card().appendChild(el);at(TR-300,()=>el.classList.add('out'));
+ });
+ // 4. dégâts et barre de PV
+ at(D0+550,()=>{
   const bar=h.querySelector('.hx-bar i'),num=h.querySelector('.hx-hp b'),drop=h.querySelector('.hx-card .b-hp b');if(!bar)return;
   bar.style.width=(a.hp1/a.max*100)+'%';bar.style.background=hcol(a.hp1/a.max);
   const t0=performance.now(),step=t=>{const k=Math.min(1,(t-t0)/950),v=Math.round(a.hp0+(a.hp1-a.hp0)*(1-Math.pow(1-k,3)));if(num)num.textContent=v;if(drop)drop.textContent=v;if(k<1&&RP)requestAnimationFrame(step)};requestAnimationFrame(step);
- },550+C));
- if(S)tm.push(setTimeout(()=>{const bx=h.querySelector('.hx-bench');if(!bx)return;bx.classList.add('go');
-  bx.querySelectorAll('.hb').forEach((el,i)=>{const b=a.spl[i],bar=el.querySelector('.hb-bar i'),num=el.querySelector('.b-hp b');bar.style.width=(b.hp1/b.max*100)+'%';bar.style.background=hcol(b.hp1/b.max);if(num)num.textContent=b.hp1})},1500+C));
- if(a.ko)tm.push(setTimeout(()=>{const b=h.querySelector('.hx-box');if(b)b.classList.add('ko');try{navigator.vibrate&&navigator.vibrate(90)}catch(e){}},1650+C));
- tm.push(setTimeout(endReplay,dur));
+ });
+ // 5. K.O.
+ if(a.ko)at(D0+1150,()=>{const b=h.querySelector('.hx-box');if(b)b.classList.add('ko');try{navigator.vibrate&&navigator.vibrate(90)}catch(e){}});
+ // un petit rang de cartes (Miroir ou banc) qui prennent des dégâts
+ const row=(title,list,cls)=>{const el=document.createElement('div');el.className='hx-bench '+cls;
+  el.innerHTML=`<p>${title}</p><div class="hb-row">${list.map(b=>`<div class="hb${b.hp1<=0?' dead':''}">${tile({t:'c',id:b.id,u:0,dmg:b.max-b.hp0,en:0},{inst:1,noen:1})}<span class="hb-d">−${b.d}</span><span class="hb-ko">K.O.</span><span class="hb-bar"><i style="width:${b.hp0/b.max*100}%;background:${hcol(b.hp0/b.max)}"></i></span></div>`).join('')}</div>`;
+  more().innerHTML='';more().appendChild(el);
+  at(350,()=>{el.classList.add('go');el.querySelectorAll('.hb').forEach((x,i)=>{const b=list[i],bar=x.querySelector('.hb-bar i'),num=x.querySelector('.b-hp b');setTimeout(()=>{bar.style.width=(b.hp1/b.max*100)+'%';bar.style.background=hcol(b.hp1/b.max);if(num)num.textContent=b.hp1},250)})});
+ };
+ // 6. renvoi du Miroir sur l'attaquant
+ if(M)at(D0+1300+K,()=>row(`Piège Miroir : ${a.s===ME?'ton':'son'} ${aname} prend ${tr.r} en retour !`,[{id:a.aid,hp0:tr.a0,hp1:tr.a1,max:tr.am,d:tr.r}],'mir'));
+ // 7. dégâts au banc
+ if(S)at(D0+1300+K+M,()=>row(`${a.s===ME?'Et son banc prend aussi':'Et ton banc prend aussi'} ${a.sv} :`,a.spl.map(b=>({...b,d:a.sv})),'spl'));
+ at(dur,endReplay);
 }
 function playFx(f){
  if(f.atk&&G){playAttack(f.atk);afterReplay(()=>boardFx(f),0)}else boardFx(f);
@@ -1089,7 +1138,7 @@ const RULES=`<h2>Règles</h2><div class="txt"><ul>
  <li>Contre l’ordinateur, trois niveaux : <b>Facile</b> (il attaque un peu au hasard), <b>Moyen</b> (il choisit sa meilleure attaque) et <b>Difficile</b> (il vise les K.O., recule quand il est menacé et exploite tes faiblesses).</li>
  <li><b>Fatigue :</b> si ta pioche est vide au début de ton tour, ta bestiole au combat perd 10 PV, puis 20, puis 30… Ça évite les parties sans fin.</li>
  <li><b>Mode retournements</b> (option) :
-  <ul><li><b>Vengeance :</b> si tu es mené au score, la bestiole qui remplace une bestiole K.O. fait +20 à sa première attaque.</li>
+  <ul><li><b>Vengeance :</b> si ta bestiole tombe alors que tu es mené au score, tu gagnes une Vengeance que tu gardes aussi longtemps que tu veux. Touche « Vengeance » quand tu veux frapper : ta prochaine attaque fait +20. Une seule en réserve à la fois.</li>
   <li><b>Coup de rage :</b> dès que tu es mené au score, tu débloques un Coup de rage : 50 dégâts sans énergie, qui passe à travers les pièges. Une fois par partie (la petite jauge rouge près de ton nom brille quand il est prêt).</li>
   <li><b>Pièges :</b> posés face cachée, un seul à la fois. Miroir renvoie la moitié des dégâts, Esquive annule une attaque sur face, Embuscade inflige 30 à la prochaine bestiole envoyée au combat par l’adversaire.</li></ul></li>
  <li>Le premier à mettre <b>3 créatures K.O.</b> gagne, ou si l’adversaire n’a plus personne pour combattre.</li></ul></div>`;
@@ -1310,7 +1359,7 @@ document.addEventListener('click',e=>{
  const t=e.target.closest('[data-go],[data-do],[data-tap]');if(!t)return;
  if(t.dataset.tap){if(G)openCard(t.dataset.tap,+t.dataset.u);return}
  if(t.dataset.do){const a={t:t.dataset.do};if(t.dataset.u)a.u=+t.dataset.u;if(t.dataset.i)a.i=+t.dataset.i;if(t.dataset.on)a.on=+t.dataset.on;closeSheet();
-  if((a.t==='end'||a.t==='atk')&&!t.dataset.force&&G&&G.phase==='play'&&G.turn===ME&&!G.eUsed&&!AIRUN)return confirmNoEnergy(a);
+  if((a.t==='end'||a.t==='atk'||a.t==='ult'||(a.t==='ven'&&!G.P[ME].venArm))&&!t.dataset.force&&G&&G.phase==='play'&&G.turn===ME&&!G.eUsed&&!AIRUN)return confirmNoEnergy(a);
   dispatch(a);return}
  const go=t.dataset.go;
  if(go==='close')closeSheet();
