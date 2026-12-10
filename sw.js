@@ -1,7 +1,7 @@
 // Service worker Bestiolet : garde le jeu en mémoire pour l'ouvrir rapidement, même hors ligne.
 // Les fichiers du site passent d'abord par le réseau (les mises à jour arrivent tout de suite) ;
 // la copie locale ne sert que sans connexion.
-const CACHE = 'bestiolet-v16';
+const CACHE = 'bestiolet-v17';
 const CORE = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-maskable-512.png', './icon-180.png'];
 
 self.addEventListener('install', e => {
